@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v2.0</title>
+<title>여행노트 v2.3</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,6 +19,7 @@
 :root{--bg:#F2F4F6;--card:#fff;--ink:#191F28;--sub:#4E5968;--mute:#8B95A1;--line:#E5E8EB;--soft:#F2F4F6;--pri:#3182F6;--pris:#E8F3FF;--red:#F04452;--reds:#FEECEE;--green:#0A9F6E;--greens:#E3F6EE;--sh:0 1px 2px rgba(0,20,60,.04),0 6px 20px rgba(0,20,60,.06);--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#0E0F11;--card:#1A1C20;--ink:#EEF0F3;--sub:#B4BCC6;--mute:#7E8792;--line:#2A2D33;--soft:#24272C;--pri:#4C93FF;--pris:#17263D;--red:#FF5C6B;--reds:#3A1C21;--green:#2BC48A;--greens:#15302A;--sh:0 1px 2px rgba(0,0,0,.35)}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.015em;-webkit-font-smoothing:antialiased;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;letter-spacing:inherit}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);letter-spacing:inherit}
@@ -49,6 +50,19 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);letter-spacin
 .tinfo .amt{grid-row:1/3;grid-column:2;text-align:right;font-size:13px;color:var(--mute);line-height:1.35}
 .tinfo .amt strong{display:block;font-size:16px;color:var(--ink)}
 .newbtn{width:100%;height:58px;border-radius:18px;border:1.5px dashed var(--line);color:var(--sub);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--card)}
+.hnext{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;color:#fff;border-radius:20px;padding:16px 18px;margin-bottom:12px;background:radial-gradient(circle at 95% 130%,rgba(255,255,255,.25) 0 30%,transparent 31%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:var(--sh)}
+.hnext small{display:block;font-size:12.5px;font-weight:700;opacity:.85}.hnext b{display:block;font-size:19px;font-weight:800;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hnext em{font-style:normal;font-size:13px;opacity:.9}
+.hnext strong{flex:none;font-size:26px;font-weight:800;letter-spacing:-.03em}
+.hact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}.hact .newbtn{height:48px;font-size:14.5px}
+.ys{margin-bottom:10px}
+.yh{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) 28px;align-items:center;gap:10px;padding:10px 4px;text-align:left}
+.yh b{font-size:18px;font-weight:800}.yh span{font-size:13px;color:var(--mute);font-weight:600}.yh i{display:grid;place-items:center;color:var(--mute);transition:transform .2s}.yh i.on{transform:rotate(90deg)}.yh i .ic{width:18px;height:18px}
+.yl{background:var(--card);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
+.hr{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;text-align:left;border-top:1px solid var(--line)}.hr:first-child{border-top:0}.hr:active{background:var(--soft)}
+.hc{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.hm b{display:block;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm small{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.hx small{font-size:12px;color:var(--sub);font-weight:600}
+.hb{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px}.hb.up{background:var(--pris);color:var(--pri)}.hb.now{background:var(--greens);color:var(--green)}
 .hsec{font-size:14px;font-weight:700;color:var(--mute);margin:22px 4px 10px}
 .empty{padding:36px 16px;text-align:center;color:var(--mute);font-size:15px}
 </style>
@@ -184,6 +198,16 @@ button.dempty b{display:block;color:var(--ink);font-size:15px}button.dempty smal
 .chr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--sh)}
 .chi{width:40px;height:40px;border-radius:12px;background:var(--pris);color:var(--pri);display:grid;place-items:center}.chr b{display:block;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chr small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cht{font-size:12px;color:var(--mute)}
 .chat{height:100%;display:flex;flex-direction:column}
+.cmode{flex:none;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}.cmode .seg button{height:36px;font-size:13.5px}
+.spk{align-self:flex-start;margin-top:4px;height:28px;padding:0 10px;border-radius:999px;background:var(--soft);color:var(--sub);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:4px}.spk .ic{width:12px;height:12px;fill:currentColor;stroke:none}
+.vrow{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.micb{width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--pri);display:grid;place-items:center}.micb .ic{width:22px;height:22px}
+.micb.big{width:100%;height:58px;border-radius:29px;background:linear-gradient(135deg,#4C93FF,#8E5CF7);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16.5px;font-weight:800;box-shadow:0 8px 22px rgba(76,147,255,.35)}.micb.big .ic{width:24px;height:24px}
+.micb.rec{background:#F04452!important;color:#fff;animation:pu 1.2s infinite}.micb:disabled{opacity:.5}
+@keyframes pu{0%,100%{box-shadow:0 0 0 0 rgba(240,68,82,.5)}50%{box-shadow:0 0 0 10px rgba(240,68,82,0)}}
+.recbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:700;color:#F04452;background:var(--reds);border-radius:12px;padding:8px 12px;margin-bottom:8px}.recbar i{width:10px;height:10px;border-radius:50%;background:#F04452;animation:bl 1s infinite}.recbar span{font-weight:500;color:var(--sub);font-size:12.5px}.recbar.wait{color:var(--pri);background:var(--pris)}
+.crow2.c4{grid-template-columns:44px minmax(0,1fr) 44px 44px}
+#kbrow{margin-top:8px}
 .cbar{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--card);border-bottom:1px solid var(--line);padding:2px 6px}.cbar b{text-align:center;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msgs{flex:1;overflow:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
 .mg{display:flex;flex-direction:column;max-width:86%}.mg.user{align-self:flex-end;align-items:flex-end}.mg.ai{align-self:flex-start}
@@ -201,6 +225,14 @@ button.dempty b{display:block;color:var(--ink);font-size:15px}button.dempty smal
 .send{width:44px;height:44px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center}.send:disabled{opacity:.4}.send .ic{stroke-width:2.6}
 .ib.cam{color:var(--sub)}
 .amt{height:86px}
+.qrlink{width:100%;height:46px;margin-top:10px;border-radius:14px;color:var(--pri);font-weight:700;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:6px}.qrlink .ic{width:18px;height:18px}
+.qrbox{background:#fff;border-radius:20px;padding:10px;box-shadow:var(--sh);max-width:460px;margin:0 auto}.qrbox canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.qrn{text-align:center;margin:14px 0 10px}.qrn b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.qrn span{font-size:13.5px;color:var(--mute)}
+.qrc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;max-width:460px;margin:0 auto}
+.qrh{max-width:460px;margin:16px auto 0;padding-left:20px;font-size:14px;color:var(--sub);line-height:1.6}
+.qrcam{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:1}.qrcam video{width:100%;height:100%;object-fit:cover;display:block}
+.qframe{position:absolute;inset:14%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.qgrid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.qgrid i{width:34px;height:34px;border-radius:9px;background:var(--soft);color:var(--mute);font-style:normal;font-size:13px;font-weight:800;display:grid;place-items:center}.qgrid i.on{background:var(--green);color:#fff}
 .grip{width:36px;height:46px;display:grid;place-items:center;color:var(--mute);touch-action:none;cursor:grab}
 .grip .ic{fill:currentColor;stroke:none;width:20px;height:20px}
 .card.stay .num{background:var(--ink);color:var(--card);border-radius:11px;box-shadow:none}
@@ -374,7 +406,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v2.0';
+const VER='v2.3';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -408,6 +440,8 @@ img:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="
 play:'<path d="M8 5.5v13l11-6.5z"/>',
 chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
 cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/>',
 key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>'
 };
 const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
@@ -705,12 +739,18 @@ const grad=c=>GRAD[c]||['#4C6EF5','#7048E8'];
 function dday(t){const td=today();if(td<t.start)return `D-${diffD(td,t.start)}`;if(td<=t.end)return `여행 중 · ${diffD(t.start,td)+1}일차`;return '다녀온 여행'}
 const nightsTxt=t=>{const n=nDays(t);return n===1?'당일':`${n-1}박 ${n}일`};
 function tripTotal(t){return t.expenses.reduce((s,e)=>s+num(e.amount)*num(e.rate),0)}
-function renderHome(){const td=today(),up=DB.trips.filter(t=>t.end>=td).sort((a,b)=>a.start<b.start?-1:1),past=DB.trips.filter(t=>t.end<td).sort((a,b)=>a.start<b.start?1:-1);
- const card=t=>{const g=grad(t.region==='domestic'?'KR':t.country);const cn=t.region==='domestic'?'국내':(CTY[t.country]||CTY.ETC).name;const tot=tripTotal(t);return `<button class="tcard" data-a="open" data-id="${t.id}"><div class="cover" style="--c1:${g[0]};--c2:${g[1]}"><span class="dd">${dday(t)}</span><span class="cc">${esc(cn)}</span></div><div class="tinfo"><b>${esc(t.title)}</b><span>${t.start.replace(/-/g,'.')} – ${md(t.end)} · ${nightsTxt(t)} · ${t.members.length}명</span>${tot?`<div class="amt">총 경비<strong class="num-t">${won(tot)}</strong></div>`:''}</div></button>`};
+function renderHome(){const td=today(),fold=SET.homeFold||{};
+ const short=t=>t.region==='domestic'?'국내':((CTY[t.country]||CTY.ETC).name.replace('아랍에미리트','UAE').slice(0,3));
+ const badge=t=>td<t.start?`<span class="hb up">D-${diffD(td,t.start)}</span>`:td<=t.end?`<span class="hb now">여행 중</span>`:'';
+ const row=t=>{const g=grad(t.region==='domestic'?'KR':t.country),tot=tripTotal(t);return `<button class="hr" data-a="open" data-id="${t.id}"><span class="hc" style="--c1:${g[0]};--c2:${g[1]}">${esc(short(t))}</span><span class="hm"><b>${esc(t.title)}</b><small>${md(t.start)} – ${md(t.end)} · ${nightsTxt(t)} · ${t.members.length}명</small></span><span class="hx">${badge(t)}${tot?`<small class="num-t">${won(tot)}</small>`:''}</span></button>`};
+ const now=DB.trips.filter(t=>t.end>=td).sort((a,b)=>a.start<b.start?-1:1)[0];
+ const yrs={};DB.trips.forEach(t=>{(yrs[t.start.slice(0,4)]=yrs[t.start.slice(0,4)]||[]).push(t)});
+ const ys=Object.keys(yrs).sort((a,b)=>b-a),cy=td.slice(0,4);
+ const sec=y=>{const ts=yrs[y].sort((a,b)=>a.start<b.start?-1:1),open=fold[y]!=null?!fold[y]:y>=cy,tot=ts.reduce((a,t)=>a+tripTotal(t),0);return `<section class="ys"><button class="yh" data-a="yfold" data-y="${y}" aria-expanded="${open}"><b>${y}년</b><span>${ts.length}개 여행${tot?` · ${won(tot)}`:''}</span><i class="${open?'on':''}">${ic('chev')}</i></button>${open?`<div class="yl">${ts.map(row).join('')}</div>`:''}</section>`};
  app.innerHTML=`<div class="home"><div class="hbar"><div><small>여행노트 ${VER}</small><h1>나의 여행</h1></div><span style="display:flex"><button class="ib" data-a="favs" aria-label="즐겨찾기">${ic('star')}</button><button class="ib" data-a="settings" aria-label="설정">${ic('gear')}</button></span></div>
- ${up.length?`<div class="hsec">다가오는 여행</div>${up.map(card).join('')}`:''}
- <button class="newbtn" data-a="newtrip">${ic('plus')}새 여행 만들기</button>
- ${past.length?`<div class="hsec">다녀온 여행</div>${past.map(card).join('')}`:''}
+ ${now?`<button class="hnext" data-a="open" data-id="${now.id}" style="--c1:${grad(now.region==='domestic'?'KR':now.country)[0]};--c2:${grad(now.region==='domestic'?'KR':now.country)[1]}"><span><small>${td>=now.start?'여행 중':'다음 여행'}</small><b>${esc(now.title)}</b><em>${now.start.replace(/-/g,'.')} – ${md(now.end)} · ${nightsTxt(now)}</em></span><strong>${td<now.start?`D-${diffD(td,now.start)}`:`${diffD(now.start,td)+1}일차`}</strong></button>`:''}
+ <div class="hact"><button class="newbtn" data-a="newtrip">${ic('plus')}새 여행</button><button class="newbtn" data-a="qrrecv">${ic('qr')}QR로 받기</button></div>
+ ${ys.map(sec).join('')}
  ${!DB.trips.length?'<div class="empty">첫 여행을 만들어 보세요.</div>':''}</div>`}
 
 /* ---------- 여행 화면 ---------- */
@@ -1000,7 +1040,7 @@ function renderInfo(el){const t=trip(),fl=t.items.filter(i=>i.type==='flight').s
  <section class="card2"><div class="sec-h"><b>동반자 ${t.members.length}명</b></div><div class="mem">${t.members.map(m=>`<button data-a="member" data-id="${m.id}" style="--mc:${m.c}"><i>${esc(m.name.slice(0,1))}</i>${esc(m.name)}</button>`).join('')}<button class="add" data-a="member">${ic('plus')}추가</button></div><div class="hint">이름을 누르면 수정하거나 삭제할 수 있습니다.</div></section>
  <section class="card2"><div class="sec-h"><b>숙소</b><button class="mini" data-a="addstay">${ic('plus')}추가</button></div>${t.stays.length?[...t.stays].sort((a,b)=>a.checkIn<b.checkIn?-1:1).map(s=>`<button class="irow" data-a="stay" data-id="${s.id}"><span class="av">${ic('bed')}</span><div><b>${esc(s.name)}</b><small>${md(s.checkIn)} – ${md(addD(s.checkIn,s.nights))} · ${s.nights}박</small></div><span class="chev">${ic('chev')}</span></button>`).join(''):'<div class="hint">등록된 숙소가 없습니다.</div>'}</section>
  <section class="card2"><div class="sec-h"><b>항공편</b></div>${fl.length?fl.map(f=>`<button class="irow" data-a="item" data-id="${f.id}"><span class="av">${ic('plane')}</span><div><b>${esc(f.no||'항공편')} · ${esc(apCity(f.from))} → ${esc(apCity(f.to))}</b><small>Day ${f.day+1} · ${esc(f.dep||'--:--')} 출발 · ${esc(f.arr||'--:--')}${f.plus?'(+1)':''} 도착</small></div><span class="chev">${ic('chev')}</span></button>`).join(''):'<div class="hint">일정 화면에서 「항공편」 버튼으로 추가할 수 있습니다.</div>'}</section>
- <section class="card2"><div class="sec-h"><b>데이터</b></div><div class="dz"><button class="btn gray sm" data-a="exporttrip">${ic('down')}이 여행 백업</button><button class="btn sm" style="background:var(--reds);color:var(--red)" data-a="deltrip">${ic('trash')}여행 삭제</button></div></section>
+ <section class="card2"><div class="sec-h"><b>데이터</b></div><div class="dz"><button class="btn sm" data-a="qrsend">${ic('qr')}QR로 아이폰에 보내기</button><button class="btn gray sm" data-a="exporttrip">${ic('down')}이 여행 백업</button><button class="btn sm" style="background:var(--reds);color:var(--red)" data-a="deltrip">${ic('trash')}여행 삭제</button></div></section>
  </div>`}
 function openMember(id){const t=trip(),m=id?t.members.find(x=>x.id===id):null;
  const w=sheet(`${shHead(m?'동반자 수정':'동반자 추가')}<div class="sh-b"><div class="f"><label for="mn">이름</label><input class="in" id="mn" value="${esc(m?m.name:'')}" placeholder="예: 큰아들"></div></div><div class="sh-f">${m?'<button class="btn red" id="del">삭제</button>':''}<button class="btn" id="ok">저장</button></div>`);
@@ -1043,10 +1083,12 @@ function openSettings(){const k=(id,label,val,ph,help)=>`<div class="f"><label f
   ${k('k3','Google 지도 API 키 (해외 지도·검색·경로)',SET.google,'AIza로 시작','Maps JavaScript · Places(New) · Routes API 사용 설정 필요')}
   <div class="f"><span class="lb">항공편 조회 키 발급처 (AeroDataBox)</span>${segHtml('fprov',[['rapid','RapidAPI'],['market','API.market']],SET.fprov||'rapid')}</div>${k('k4','항공편 조회 키',SET.rapid,'선택 사항','편명으로 공항·시각 자동 입력 · 무료 요금제는 사용량 제한')}
   <div class="f"><span class="lb">환율</span><div class="box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${SET.ratesAt?`최근 갱신 ${new Date(SET.ratesAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}<br>${rateTxt('JPY',rateOf('JPY'))} · ${rateTxt('USD',rateOf('USD'))}`:'아직 불러오지 않았습니다 (기본값 사용 중)'}</span><button class="btn gray sm" id="rt">갱신</button></div></div>
+  <div class="f"><span class="lb">기기 간 옮기기 (인터넷·메일 없이)</span><div class="dz"><button class="btn sm" id="qrr">${ic('qr')}QR로 받기</button><button class="btn gray sm" id="qra">${ic('qr')}전체 여행 QR로 보내기</button></div><div class="hint">PC 화면의 QR을 아이폰 카메라로 비추면 일정이 넘어옵니다. 외부 서버를 거치지 않습니다.</div></div>
   <div class="f"><span class="lb">백업·복원</span><div class="dz"><button class="btn gray sm" id="bx">${ic('down')}백업 파일 저장</button><button class="btn gray sm" id="bc">${ic('copy')}백업 복사</button><label class="btn gray sm" for="bi" style="cursor:pointer">${ic('up')}백업 불러오기</label><input type="file" id="bi" accept=".json,application/json" hidden></div><div class="hint">자료는 이 휴대폰의 앱 안에 저장됩니다. 휴대폰 교체·앱 삭제 전에는 꼭 백업 파일을 저장해 두세요.</div></div>
   <div class="hint" style="text-align:center;margin-top:8px">여행노트 ${VER}</div>
  </div><div class="sh-f"><button class="btn" id="ok">저장</button></div>`,{cls:'tall'});
  bindSeg(w);$('#ok',w).addEventListener('click',()=>{const n={kakaoJs:$('#k1',w).value.trim(),kakaoRest:$('#k2',w).value.trim(),google:$('#k3',w).value.trim(),rapid:$('#k4',w).value.trim(),claude:$('#k5',w).value.trim(),gemini:$('#k6',w).value.trim(),fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});if(n.gemini!==SET.gemini)SET.gemModel='';Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
+ $('#qrr',w).addEventListener('click',()=>{closeSheet(w);setTimeout(qrRecv,250)});$('#qra',w).addEventListener('click',()=>{if(!DB.trips.length)return toast('보낼 여행이 없습니다');closeSheet(w);setTimeout(()=>qrSend(DB.trips,`여행 ${DB.trips.length}개`),250)});
  $('#rt',w).addEventListener('click',async()=>{await fetchRates(true);closeSheet(w);setTimeout(openSettings,300)});
  $('#bx',w).addEventListener('click',()=>download(DB.trips,`여행노트_백업_${today()}.json`));
  $('#bc',w).addEventListener('click',()=>navigator.clipboard.writeText(JSON.stringify({app:'tripnote',ver:1,trips:DB.trips,note:'사진 제외'})).then(()=>toast('백업 내용을 복사했습니다'),()=>toast('복사하지 못했습니다')));
@@ -1420,13 +1462,13 @@ function tripContext(t,ctxItem){const D=nDays(t),lines=[`여행: ${t.title} / ${
  for(let d=0;d<D;d++){const its=dayItems(t,d).map(i=>i.type==='flight'?`${i.dep||''} 항공 ${i.no||''} ${apName(i.from)}→${apName(i.to)} ${i.arr||''}도착`:`${i.time||''} ${i.name}${i.memo?`(${i.memo.slice(0,40)})`:''}`);const s=stayEnd(t,d);lines.push(`Day${d+1} ${mdw(dayDate(t,d))}: ${its.join(' → ')||'일정 없음'}${s?` / 숙소 ${s.name}`:''}`)}
  const S=t.expenses.length?settle(t):null;if(S)lines.push(`경비 합계 ${won(S.total)}`);
  if(ctxItem)lines.push(`※ 지금 질문 대상 일정: ${ctxItem.name}${ctxItem.addr?` (${ctxItem.addr})`:''}${ctxItem.time?` ${ctxItem.time} 방문`:''}`);return lines.join('\n')}
-const SYS=(t,extra)=>`너는 한국인 가족 여행자를 돕는 여행 비서 Claude다. 지금은 ${new Date().toLocaleString('ko-KR')}이다. 답은 한국어로, 휴대폰에서 읽기 쉽게 짧고 핵심부터, 필요하면 개조식으로 쓴다. 가격은 현지 통화와 원화를 함께 쓴다(환율 대략 ${t.cur!=='KRW'?rateTxt(t.cur,rateOf(t.cur)):'원화'}). 영업시간·가격처럼 바뀔 수 있는 정보는 확인이 필요하다고 짧게 덧붙인다. 사진이 오면 메뉴판·표지판 번역, 음식·장소 설명을 해 준다.\n\n[여행 일정]\n${tripContext(t,extra&&extra.item)}${extra&&extra.pos?`\n\n[현재 위치] 위도 ${extra.pos.lat.toFixed(5)}, 경도 ${extra.pos.lng.toFixed(5)}${extra.near?` (가까운 일정: ${extra.near})`:''}`:''}`;
+const SYS=(t,extra)=>`너는 한국인 가족 여행자를 돕는 여행 비서 Claude다. 지금은 ${new Date().toLocaleString('ko-KR')}이다. ${chatMode()==='voice'?'지금은 음성 비서 모드다. 답은 소리로 읽어 주므로 옆 사람에게 말하듯 자연스러운 존댓말 구어체로 2~4문장, 핵심 한두 가지만 말한다. 목록·기호·이모지·링크·괄호를 쓰지 말고, 숫자와 가격은 「1,200엔, 우리 돈 약 만 천 원」처럼 읽기 쉽게 말한다. 더 궁금하면 물어보라고 짧게 덧붙여도 된다.':'지금은 자세히 모드다. 소제목과 개조식으로 자세히 풀어서 쓰고, 이유·대안·주의점·소요시간·가격(현지 통화와 원화)을 빠짐없이 정리한다.'} 가격은 현지 통화와 원화를 함께 쓴다(환율 대략 ${t.cur!=='KRW'?rateTxt(t.cur,rateOf(t.cur)):'원화'}). 영업시간·가격처럼 바뀔 수 있는 정보는 확인이 필요하다고 짧게 덧붙인다. 사진이 오면 메뉴판·표지판 번역, 음식·장소 설명을 해 준다.\n\n[여행 일정]\n${tripContext(t,extra&&extra.item)}${extra&&extra.pos?`\n\n[현재 위치] 위도 ${extra.pos.lat.toFixed(5)}, 경도 ${extra.pos.lng.toFixed(5)}${extra.near?` (가까운 일정: ${extra.near})`:''}`:''}`;
 function mdLite(s){let h=esc(s);h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b class="mh">$1</b>').replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크</a>').replace(/^\s*[-•*]\s+/gm,'• ');return h}
 async function chatSend(t,c,text,imgKey){const extra={item:c.itemId?t.items.find(i=>i.id===c.itemId):null};
  if(CHAT.loc){const p=await getPos(8000);if(p){extra.pos=p;let best=null,bd=1e9;t.items.forEach(i=>{if(has(i)){const d=hav([p.lat,p.lng],[i.lat,i.lng]);if(d<bd){bd=d;best=i}}});if(best&&bd<3000)extra.near=`${best.name} (${fDist(bd)})`}}
  const hist=c.msgs.slice(-20);const sys=SYS(t,extra);let out='';
  if(SET.claude){const msgs=[];for(const m of hist){const role=m.r==='user'?'user':'assistant';const content=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}})}content.push({type:'text',text:m.x||'(사진)'});if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content.push(...content);else msgs.push({role,content})}
-  let content=[];for(let k=0;k<3;k++){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:2000,system:sys,messages:k?[...msgs,{role:'assistant',content}]:msgs,...(CHAT.web?{tools:[{type:'web_search_20250305',name:'web_search',max_uses:4,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}]}:{})})}),150000);
+  let content=[];for(let k=0;k<3;k++){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:chatMode()==='voice'?700:2500,system:sys,messages:k?[...msgs,{role:'assistant',content}]:msgs,...(CHAT.web?{tools:[{type:'web_search_20250305',name:'web_search',max_uses:4,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}]}:{})})}),150000);
    const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}
   out=content.filter(x=>x.type==='text').map(x=>x.text).join('')}
  else if(SET.gemini){const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
@@ -1442,29 +1484,88 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
   <div class="qk">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></section>
   ${t.chats.length?`<div class="grp">이전 대화 ${t.chats.length}개 · 눌러서 이어 하기</div>${[...t.chats].sort((a,b)=>b.at-a.at).map(x=>{const last=x.msgs[x.msgs.length-1];return `<button class="chr" data-a="chatopen" data-id="${x.id}"><span class="chi">${ic('note')}</span><span><b>${esc(x.title)}</b><small>${esc(last?(last.r==='ai'?'AI: ':'')+String(last.x||'(사진)').replace(/[*#]/g,'').replace(/\n/g,' ').slice(0,60):'')}</small></span><span class="cht">${new Date(x.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})}</span></button>`}).join('')}`:''}</div>`;return}
  el.innerHTML=`<div class="chat"><div class="cbar"><button class="ib" data-a="chatlist" aria-label="대화 목록">${ic('back')}</button><b>${esc(c.title)}</b><button class="ib" data-a="chatdel" aria-label="대화 삭제">${ic('trash')}</button></div>
-  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">무엇이든 물어보세요.<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map(m=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}</div>`).join('')}${CHAT.busy?'<div class="mg ai"><div class="bb typing"><i></i><i></i><i></i></div></div>':''}</div>
-  <div class="cin"><div class="ctg"><button class="tgl ${CHAT.web?'on':''}" data-a="chatweb">${ic('search')}웹 검색</button><button class="tgl ${CHAT.loc?'on':''}" data-a="chatloc">${ic('pin')}현재 위치 포함</button>${CHAT.pendImg?`<span class="pimg"><img data-ph="${CHAT.pendImg}" alt=""><button data-a="chatimgx" aria-label="사진 빼기">${ic('x')}</button></span>`:''}</div>
-   <div class="crow2"><button class="ib cam" data-a="chatimg" aria-label="사진 첨부">${ic('img')}</button><textarea id="cx" rows="1" placeholder="메시지 입력">${esc(CHAT.draft)}</textarea><button class="send" data-a="chatsend" aria-label="보내기" ${CHAT.busy?'disabled':''}>${ic('up')}</button></div></div></div>`;
+  <div class="cmode">${segHtml('cmode',[['voice','음성 비서 · 짧게 말로'],['text','자세히 · 글로 풀어서']],chatMode())}</div>
+  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">${chatMode()==='voice'?'아래 <b>마이크</b>를 누르고 말씀하세요.<br>답을 소리로 읽어 드립니다.':'무엇이든 물어보세요.'}<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map((m,mi)=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}${m.r==='ai'&&m.x&&!m.err?`<button class="spk" data-a="speak" data-i="${mi}" aria-label="소리로 듣기">${ic('play')}듣기</button>`:''}</div>`).join('')}${CHAT.busy?'<div class="mg ai"><div class="bb typing"><i></i><i></i><i></i></div></div>':''}</div>
+  <div class="cin"><div id="recbar" class="recbar" hidden><i></i>듣는 중 <b id="rect">0:00</b><span>다 말씀하시면 마이크를 다시 누르세요</span></div><div id="mst" class="recbar wait" hidden>음성을 글자로 바꾸는 중…</div>
+   <div class="ctg"><button class="tgl ${CHAT.web?'on':''}" data-a="chatweb">${ic('search')}웹 검색</button><button class="tgl ${CHAT.loc?'on':''}" data-a="chatloc">${ic('pin')}현재 위치</button>${CHAT.pendImg?`<span class="pimg"><img data-ph="${CHAT.pendImg}" alt=""><button data-a="chatimgx" aria-label="사진 빼기">${ic('x')}</button></span>`:''}</div>
+   ${chatMode()==='voice'?`<div class="vrow"><button class="ib cam" data-a="chatimg" aria-label="사진 첨부">${ic('img')}</button><button class="micb big" data-a="mic" ${CHAT.busy?'disabled':''}>${ic('mic')}<span>${CHAT.busy?'답을 만드는 중…':'눌러서 말하기'}</span></button><button class="ib cam" data-a="kbd" aria-label="글자로 입력">${ic('edit')}</button></div><div class="crow2" id="kbrow" ${CHAT.kb?'':'hidden'}><span></span><textarea id="cx" rows="1" placeholder="글자로 입력">${esc(CHAT.draft)}</textarea><button class="send" data-a="chatsend" aria-label="보내기" ${CHAT.busy?'disabled':''}>${ic('up')}</button></div>`
+   :`<div class="crow2 c4"><button class="ib cam" data-a="chatimg" aria-label="사진 첨부">${ic('img')}</button><textarea id="cx" rows="1" placeholder="메시지 입력">${esc(CHAT.draft)}</textarea><button class="micb" data-a="mic" aria-label="음성으로 말하기" ${CHAT.busy?'disabled':''}>${ic('mic')}</button><button class="send" data-a="chatsend" aria-label="보내기" ${CHAT.busy?'disabled':''}>${ic('up')}</button></div>`}</div></div>`;
+ bindSeg(el.firstElementChild,(n,v)=>{if(n==='cmode'){SET.chatMode=v;saveSet();rerenderAI();toast(v==='voice'?'음성 비서: 짧게 말하듯 답하고 소리로 읽어 줍니다':'자세히: 글로 풀어서 답합니다')}});
+
  fillThumbs(el);const M=$('#msgs',el);M.scrollTop=M.scrollHeight;const X=$('#cx',el);const fit=()=>{X.style.height='auto';X.style.height=Math.min(120,X.scrollHeight)+'px'};fit();X.addEventListener('input',()=>{CHAT.draft=X.value;fit()})}
-function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.pendImg=null;save();return c}
+function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.kb=!!CHAT.draft;CHAT.pendImg=null;save();return c}
 async function chatGo(){const t=trip(),c=t.chats.find(x=>x.id===CHAT.id);const x=($('#cx')?.value||CHAT.draft).trim();if(!x&&!CHAT.pendImg)return;if(!hasAI())return toast('설정에서 Claude 또는 Gemini 키를 넣어 주세요');
  c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();rerenderAI();
- try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now()})}catch(e){c.msgs.push({r:'ai',x:'⚠ 답을 받지 못했습니다: '+e.message,at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
+ try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now()});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ 답을 받지 못했습니다: '+e.message,at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
 const rerenderAI=()=>{if(cur.tab==='ai'&&trip())renderAI($('#tmain'))};
+
+/* ---------- 음성 질문·읽어 주기 ---------- */
+const VOICE={on:false,stream:null,ctx:null,src:null,proc:null,buf:[],rate:44100,t0:0,iv:null,sr:null,stopT:null};
+const chatMode=()=>SET.chatMode==='text'?'text':'voice';
+function ttsUnlock(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function speak(text,btn){try{speechSynthesis.cancel();const clean=String(text).replace(/https?:\/\/\S+/g,'').replace(/[*#>`•]/g,'').replace(/\n+/g,'. ');const u=new SpeechSynthesisUtterance(clean);u.lang='ko-KR';u.rate=1.05;const v=speechSynthesis.getVoices().find(x=>/^ko/i.test(x.lang));if(v)u.voice=v;
+ u.onend=u.onerror=()=>{CHAT.speaking=false;const s=$('#spk');s&&s.remove()};CHAT.speaking=true;speechSynthesis.speak(u);const ctg=$('.ctg');if(ctg&&!$('#spk')){ctg.insertAdjacentHTML('beforeend',`<button class="tgl on" id="spk" data-a="speakstop">${ic('x')}읽기 멈추기</button>`)}}catch(e){}}
+function wavBlob(pcm,sr){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);new Int16Array(b,44).set(pcm);return new Blob([b],{type:'audio/wav'})}
+async function recStart(){const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();if(ctx.state==='suspended')await ctx.resume();const src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1);VOICE.buf=[];proc.onaudioprocess=e=>VOICE.buf.push(new Float32Array(e.inputBuffer.getChannelData(0)));src.connect(proc);proc.connect(ctx.destination);Object.assign(VOICE,{stream,ctx,src,proc,rate:ctx.sampleRate})}
+function recEnd(){const{stream,ctx,src,proc,buf,rate}=VOICE;try{proc.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}catch(e){}const len=buf.reduce((a,b)=>a+b.length,0),all=new Float32Array(len);let o=0;buf.forEach(b=>{all.set(b,o);o+=b.length});const ratio=rate/16000,n=Math.floor(len/ratio),pcm=new Int16Array(n);for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,all[Math.floor(i*ratio)]||0));pcm[i]=s<0?s*0x8000:s*0x7FFF}return{blob:wavBlob(pcm,16000),sec:n/16000}}
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+function micUI(on){VOICE.on=on;const bar=$('#recbar');if(!bar)return;bar.hidden=!on;$$('.micb').forEach(b=>b.classList.toggle('rec',on));const lb=$('.micb.big span');if(lb)lb.textContent=on?'다 말했으면 누르기':'눌러서 말하기';clearInterval(VOICE.iv);if(on){VOICE.t0=Date.now();const tick=()=>{const s=Math.floor((Date.now()-VOICE.t0)/1000),e=$('#rect');if(e)e.textContent=`${Math.floor(s/60)}:${pad(s%60)}`};tick();VOICE.iv=setInterval(tick,500)}}
+function afterVoice(text){text=text.trim();const x=$('#cx');if(!text)return toast('말씀을 알아듣지 못했습니다. 다시 눌러 말해 주세요');if(x){x.value=(chatMode()==='voice'?'':x.value.trim()+' ')+text;CHAT.draft=x.value;x.dispatchEvent(new Event('input'))}if(chatMode()==='voice')chatGo();else x&&x.focus()}
+async function micTap(){ttsUnlock();try{speechSynthesis.cancel()}catch(e){}
+ if(VOICE.on){clearTimeout(VOICE.stopT);if(VOICE.sr){VOICE.sr.stop();return}micUI(false);const{blob,sec}=recEnd();if(sec<.6)return toast('너무 짧습니다. 누른 뒤 말씀하고 다시 눌러 주세요');
+  const st=$('#mst');st&&(st.hidden=false);try{const txt=await gemCall([{inline_data:{mime_type:'audio/wav',data:await b64(blob)}},{text:'이 음성을 들리는 그대로 한국어 텍스트로 받아 적어라(외국 지명·메뉴명은 들리는 대로 한글로). 받아 적은 문장만 출력하고 다른 말은 쓰지 마라.'}]);st&&(st.hidden=true);afterVoice(txt)}catch(e){st&&(st.hidden=true);toast('음성 변환 실패: '+e.message)}return}
+ if(SET.gemini&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){try{await recStart();micUI(true);VOICE.stopT=setTimeout(()=>{if(VOICE.on)micTap()},60000);return}catch(e){if(!SRC)return toast('마이크를 쓸 수 없습니다. 설정 > 여행노트(사파리) 마이크 허용을 확인해 주세요')}}
+ if(SRC){try{const r=new SRC();r.lang='ko-KR';r.interimResults=true;r.continuous=false;let fin='';r.onresult=e=>{let s='';for(const res of e.results)s+=res[0].transcript;fin=s;const x=$('#cx');if(x)x.value=s};r.onerror=e=>{micUI(false);VOICE.sr=null;if(e.error!=='no-speech'&&e.error!=='aborted')toast('음성 인식 오류: '+e.error)};r.onend=()=>{micUI(false);VOICE.sr=null;if(fin)afterVoice(fin)};VOICE.sr=r;r.start();micUI(true);return}catch(e){}}
+ toast('이 기기에서는 음성 입력을 쓸 수 없습니다. 키보드의 마이크 버튼으로 말씀해 주세요')}
+
+/* ---------- QR 전송 (인터넷·메일 없이 화면→카메라) ---------- */
+const QRLIB='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',JSQR='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',QRCH=480;
+async function zip64(text){const bytes=new TextEncoder().encode(text);let out=bytes,z='0';if(window.CompressionStream){try{out=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());z='1'}catch(e){out=bytes;z='0'}}let s='';for(let i=0;i<out.length;i+=8192)s+=String.fromCharCode.apply(null,out.subarray(i,i+8192));return z+btoa(s)}
+async function unzip64(s){const z=s[0],bin=atob(s.slice(1)),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);if(z==='1'){if(!window.DecompressionStream)throw new Error('이 기기 iOS 버전이 낮아 압축을 풀 수 없습니다 (iOS 16.4 이상 필요)');return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}return new TextDecoder().decode(b)}
+function qrPayload(trips){const T=JSON.parse(JSON.stringify(trips));T.forEach(t=>{t.legs={};t.photos=[];t.chats=(t.chats||[]).map(c=>({...c,msgs:c.msgs.map(m=>({...m,img:null}))}));[...t.items,...t.stays].forEach(i=>{i.imgs=[];(i.links||[]).forEach(l=>l.imgs=[])});delete t.sample});return JSON.stringify({app:'tripnote',ver:1,qr:1,trips:T,favs:FAV})}
+function drawQR(cv,text){const q=qrcode(0,'L');q.addData(text,'Byte');q.make();const n=q.getModuleCount(),m=4,sz=n+m*2,px=Math.floor(Math.min(cv.width,cv.height)/sz),off=Math.floor((cv.width-px*sz)/2),x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(off+(c+m)*px,off+(r+m)*px,px,px)}
+async function qrSend(trips,label){try{if(!window.qrcode)await loadScript(QRLIB)}catch(e){return toast('QR 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요')}
+ const data=await zip64(qrPayload(trips)),sid=Math.random().toString(36).slice(2,6),n=Math.ceil(data.length/QRCH),ch=[...Array(n).keys()].map(i=>`TN1|${sid}|${i+1}|${n}|${data.slice(i*QRCH,(i+1)*QRCH)}`);
+ let idx=0,ms=650,pause=false,tm;const w=sheet(`${shHead('QR로 보내기')}<div class="sh-b qrs"><div class="qrbox"><canvas id="qcv" width="720" height="720"></canvas></div>
+  <div class="qrn"><b id="qn">1 / ${n}</b><span>${esc(label)} · QR ${n}장이 번갈아 나옵니다</span></div>
+  <div class="qrc">${segHtml('qsp',[['1000','천천히'],['650','보통'],['380','빠르게']],'650')}<button class="btn gray sm" id="qpz">일시정지</button></div>
+  <ol class="qrh"><li>아이폰 여행노트 → 톱니바퀴(설정) → <b>「QR로 받기」</b></li><li>이 화면을 비추면 자동으로 모두 읽습니다 (화면 밝기 최대 권장)</li><li>사진은 용량이 커서 빠지고, 일정·숙소·항공·경비·메모·영상 노트는 모두 넘어갑니다</li></ol></div>`,{cls:'tall'});
+ const cv=$('#qcv',w),show=()=>{drawQR(cv,ch[idx]);$('#qn',w).textContent=`${idx+1} / ${n}`},loop=()=>{clearTimeout(tm);if(!document.body.contains(w))return;if(!pause){show();idx=(idx+1)%n}tm=setTimeout(loop,ms)};loop();
+ bindSeg(w,(k,v)=>{if(k==='qsp')ms=+v});$('#qpz',w).addEventListener('click',()=>{pause=!pause;$('#qpz',w).textContent=pause?'다시 재생':'일시정지';if(pause){idx=(idx-1+n)%n;show()}});
+ cv.addEventListener('click',()=>{if(pause){idx=(idx+1)%n;show()}})}
+async function qrRecv(){try{if(!window.jsQR)await loadScript(JSQR)}catch(e){return toast('QR 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요')}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('이 화면에서는 카메라를 쓸 수 없습니다');
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false})}catch(e){return toast('카메라 사용을 허용해 주세요 (설정 > 개인정보 보호 > 카메라)')}
+ const got=new Map();let sid=null,total=0,run=true;
+ const w=sheet(`${shHead('QR로 받기')}<div class="sh-b"><div class="qrcam"><video id="qv" playsinline muted autoplay></video><span class="qframe"></span></div><div class="qrn"><b id="qp">PC 화면의 QR을 비춰 주세요</b><span id="qs">QR이 바뀌어도 계속 비추고 계시면 됩니다</span></div><div class="qgrid" id="qg"></div></div>`,{cls:'tall'});
+ const v=$('#qv',w);v.srcObject=stream;try{await v.play()}catch(e){}
+ const stop=()=>{run=false;stream.getTracks().forEach(t=>t.stop())};const mo=new MutationObserver(()=>{if(!document.body.contains(w)){stop();mo.disconnect()}});mo.observe(document.body,{childList:true});
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ const grid=()=>{$('#qg',w).innerHTML=[...Array(total).keys()].map(i=>`<i class="${got.has(i+1)?'on':''}">${i+1}</i>`).join('');$('#qp',w).textContent=`${got.size} / ${total}장 읽음`};
+ const tick=async()=>{if(!run)return;if(v.readyState>=2&&v.videoWidth){const s=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*s);cv.height=Math.round(v.videoHeight*s);cx.drawImage(v,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(im.data,im.width,im.height,{inversionAttempts:'dontInvert'});
+   if(r&&r.data&&r.data.startsWith('TN1|')){const p=r.data.split('|'),[,s0,i,n]=p,body=p.slice(4).join('|');if(sid!==s0){sid=s0;got.clear();total=+n}if(!got.has(+i)){got.set(+i,body);grid();if(navigator.vibrate)navigator.vibrate(20)}
+    if(got.size===total){run=false;stop();$('#qp',w).textContent='모두 읽었습니다';$('#qs',w).textContent='일정을 정리하는 중…';try{const txt=await unzip64([...Array(total).keys()].map(k=>got.get(k+1)).join(''));const j=JSON.parse(txt);closeSheet(w);await importData(j,'QR')}catch(e){$('#qs',w).innerHTML=`<span style="color:var(--red)">읽기 실패: ${esc(e.message)} — 다시 시도해 주세요</span>`}return}}}
+  setTimeout(tick,120)};tick()}
+async function importData(j,src){const ts=(j.trips||[]).filter(x=>x&&x.id&&x.start);if(!ts.length)return toast('불러올 여행이 없습니다');
+ const names=ts.map(x=>`「${x.title}」`).join(', ');if(!await ask(`${names} 여행을 불러올까요? 같은 여행이 있으면 새 내용으로 바뀝니다.`,'불러오기',false))return;
+ ts.forEach(x=>{fix(x);const i=DB.trips.findIndex(y=>y.id===x.id);if(i>=0){const old=DB.trips[i];if(j.qr){x.photos=old.photos||[];const im=new Map([...old.items,...old.stays].map(o=>[o.id,o]));[...x.items,...x.stays].forEach(o=>{const p=im.get(o.id);if(p){o.imgs=p.imgs||[];(o.links||[]).forEach(l=>{const q=(p.links||[]).find(z=>z.id===l.id);if(q)l.imgs=q.imgs||[]})}})}DB.trips[i]=x}else DB.trips.push(x)});
+ (j.favs||[]).forEach(f=>{if(!isFav(f))FAV.push(f)});saveFav();save();for(const[k,du]of Object.entries(j.images||{})){try{await IDB.put(k,await (await fetch(du)).blob())}catch(e){}}
+ cur.tripId=ts.length===1?ts[0].id:null;cur.tab='plan';cur.day=0;MAP.ready=false;render();toast(`${src}로 ${ts.length}개 여행을 불러왔습니다`)}
 
 /* ---------- 이벤트 ---------- */
 const A={
  home:()=>{cur.tripId=null;MAP.ready=false;render()},
  open:b=>{cur.tripId=b.dataset.id;cur.tab='plan';const t=trip(),td=today();cur.day=td>=t.start&&td<=t.end?diffD(t.start,td):0;render()},
- newtrip:()=>openTripEdit(),settings:()=>openSettings(),favs:()=>openFavs(null),
+ newtrip:()=>openTripEdit(),yfold:b=>{const y=b.dataset.y,open=b.getAttribute('aria-expanded')==='true';SET.homeFold={...(SET.homeFold||{}),[y]:open};saveSet();renderHome()},qrrecv:()=>qrRecv(),qrsend:()=>{const t=trip();qrSend([t],t.title)},settings:()=>openSettings(),favs:()=>openFavs(null),
  tab:b=>{if(b.dataset.t==='ai'&&cur.tab==='ai')CHAT.id=null;cur.tab=b.dataset.t;MAP.ready=false;renderTrip()},
  day:b=>{cur.day=+b.dataset.d;renderDays();renderList();drawMap(true);$('#plist').scrollTop=0},
  mapfit:()=>drawMap(true),
  mapsize:b=>{cur.big=!cur.big;$('#mapwrap').style.setProperty('--mh',cur.big?'62vh':'36vh');b.innerHTML=ic(cur.big?'shrink':'expand');setTimeout(()=>{if(MAP.ready){ENG[MAP.e].relayout(MAP.m);drawMap(true)}},280)},
  takephoto:()=>takePhoto(true),photo:b=>photoView(b.dataset.id),
- chatnew:()=>{chatNew(trip());renderTrip()},chatopen:b=>{CHAT.id=b.dataset.id;CHAT.draft='';renderTrip()},chatlist:()=>{CHAT.id=null;renderTrip()},
+ chatnew:()=>{chatNew(trip());renderTrip()},chatopen:b=>{CHAT.id=b.dataset.id;CHAT.draft='';renderTrip()},chatlist:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.id=null;renderTrip()},
  chatq:b=>{const t=trip();if(!CHAT.id)chatNew(t);CHAT.draft=b.dataset.q;renderTrip();if(/메뉴판|사진|표지판/.test(b.dataset.q)){toast('사진을 첨부한 뒤 보내기를 누르세요');A.chatimg()}else chatGo()},
- chatsend:()=>chatGo(),chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
+ chatsend:()=>chatGo(),mic:()=>micTap(),kbd:()=>{CHAT.kb=!CHAT.kb;const r=$('#kbrow');if(r){r.hidden=!CHAT.kb;CHAT.kb&&$('#cx').focus()}},
+ speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
  chatimg:()=>{const inp=photoInput(false);inp.multiple=false;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;const b=await shrink(f),k='m'+uid();await IDB.put(k,b);CHAT.pendImg=k;CHAT.draft=$('#cx')?.value||CHAT.draft;rerenderAI()},{once:true});inp.click()},chatimgx:()=>{CHAT.pendImg=null;rerenderAI()},
  chatdel:async()=>{const t=trip();if(await ask('이 대화를 삭제할까요?')){t.chats=t.chats.filter(c=>c.id!==CHAT.id);CHAT.id=null;save();renderTrip()}},
  addmenu:b=>addMenu(b.dataset.d!=null?+b.dataset.d:null),addplace:b=>openSearch({kind:'place',day:+b.dataset.d}),addflight:b=>openFlight(null,+b.dataset.d),addmemo:b=>openMemo(null,+b.dataset.d),
