@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v1.0</title>
+<title>여행노트 v1.1</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -247,7 +247,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v1.0';
+const VER='v1.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -296,7 +296,7 @@ const MODES={car:['자동차','car'],walk:['도보','walk'],transit:['대중교�
 
 /* ---------- 저장소 ---------- */
 const LS='tripnote.data',LSS='tripnote.settings';
-let DB={trips:[]},SET={kakaoJs:'',kakaoRest:'',google:'',rapid:'',rates:{},ratesAt:0};
+let DB={trips:[]},SET={kakaoJs:'',kakaoRest:'',google:'',rapid:'',fprov:'rapid',rates:{},ratesAt:0};
 let GFAIL=false,KFAIL=false;
 function load(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&Array.isArray(d.trips))DB=d}catch(e){}try{Object.assign(SET,JSON.parse(localStorage.getItem(LSS)||'{}'))}catch(e){}DB.trips.forEach(fix)}
 function fix(t){t.items=t.items||[];t.stays=t.stays||[];t.expenses=t.expenses||[];t.legs=t.legs||{};t.modes=t.modes||{};t.members=t.members||[];t.defMode=t.defMode||'car';return t}
@@ -365,9 +365,9 @@ function stops(t,d){const o=[],s0=stayStart(t,d),s1=stayEnd(t,d);
   if(it.type==='flight'){if(has(it.from))o.push({k:'D'+it.id,lat:it.from.lat,lng:it.from.lng,name:it.from.iata,item:it,fl:'d'});if(has(it.to))o.push({k:'A'+it.id,lat:it.to.lat,lng:it.to.lng,name:it.to.iata,item:it,fl:'a'})}}
  if(has(s1))o.push({k:'S'+s1.id+'b',lat:s1.lat,lng:s1.lng,name:s1.name,stay:s1});
  return o}
-const modesFor=t=>(t.region!=='domestic'&&SET.google&&!GFAIL)?['car','walk','transit']:['car','walk'];
+const modesFor=t=>(t.region==='domestic'?!!SET.kakaoRest:(SET.google&&!GFAIL))?['car','walk','transit']:['car','walk'];
 function legMode(t,mk){const ms=modesFor(t);const m=t.modes[mk]||t.defMode;return ms.includes(m)?m:'car'}
-function routeProv(t,m){if(t.region==='domestic')return(m==='car'&&SET.kakaoRest)?'kakao':'osrm';return(SET.google&&!GFAIL)?'google':'osrm'}
+function routeProv(t,m){if(t.region==='domestic'){if(!SET.kakaoRest)return'osrm';return m==='car'?'kakao':m==='walk'?'kwalk':'ktransit'}return(SET.google&&!GFAIL)?'google':'osrm'}
 function legs(t,d){const st=stops(t,d),L=[];for(let i=1;i<st.length;i++){const a=st[i-1],b=st[i];if(a.fl==='d'&&b.fl==='a'&&a.item===b.item){L.push({a,b,flight:true,item:b.item});continue}const mk=a.k+'>'+b.k,mode=legMode(t,mk),prov=routeProv(t,mode);L.push({a,b,mk,mode,prov,ck:`${prov}|${mode}|${a.lat.toFixed(5)},${a.lng.toFixed(5)}|${b.lat.toFixed(5)},${b.lng.toFixed(5)}`})}return L}
 function endMin(s){if(!s)return null;if(s.fl==='a')return s.item.arr?toMin(s.item.arr):null;if(s.item&&s.item.time)return toMin(s.item.time)+(+s.item.stayMin||0);return null}
 function legTxt(l,r){const m=MODES[l.mode];if(!r)return `${ic(m[1])}${m[0]} <span class="ld">경로 계산 중…</span>`;const pe=endMin(l.a);const eta=pe!=null?` · <span class="eta">${hm(pe+r.t/60)} 도착</span>`:'';return `${ic(m[1])}${m[0]} ${r.ap?'약 ':''}${fDist(r.d)} · ${fDur(r.t)}${eta}`}
@@ -376,12 +376,18 @@ function daySum(t,d){let dist=0,dur=0,ok=true;legs(t,d).forEach(l=>{if(l.flight)
 /* ---------- 경로 계산 (카카오모빌리티 / 구글 Routes / OSRM) ---------- */
 const jobs=[];let busy=false,drawT;
 function queueLegs(t,days){days.forEach(d=>legs(t,d).forEach(l=>{if(l.flight||t.legs[l.ck]||jobs.some(j=>j.l.ck===l.ck))return;jobs.push({tid:t.id,l})}));run()}
-async function run(){if(busy)return;busy=true;while(jobs.length){const j=jobs.shift(),t=DB.trips.find(x=>x.id===j.tid);if(!t)continue;let r;try{r=await timeout(routeFetch(j.l,j.l.prov),12000)}catch(e){try{r=j.l.prov!=='osrm'?await timeout(routeFetch(j.l,'osrm'),12000):null}catch(e2){r=null}}if(!r)r=approx(j.l);t.legs[j.l.ck]=r;save();updLeg(t,j.l.ck);clearTimeout(drawT);drawT=setTimeout(()=>drawMap(false),250)}busy=false}
+async function run(){if(busy)return;busy=true;while(jobs.length){const j=jobs.shift(),t=DB.trips.find(x=>x.id===j.tid);if(!t)continue;let r;try{r=await timeout(routeFetch(j.l,j.l.prov),12000)}catch(e){try{r=j.l.prov!=='osrm'?await timeout(routeFetch(j.l,'osrm'),12000):null;if(r)r.ap=1}catch(e2){r=null}}if(!r)r=approx(j.l);t.legs[j.l.ck]=r;save();updLeg(t,j.l.ck);clearTimeout(drawT);drawT=setTimeout(()=>drawMap(false),250)}busy=false}
 function approx(l){const d=hav([l.a.lat,l.a.lng],[l.b.lat,l.b.lng]);const f={car:1.3,walk:1.2,transit:1.3}[l.mode],v={car:9,walk:1.25,transit:5.5}[l.mode];return{d:d*f,t:d*f/v,p:enc([[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]]),ap:1}}
+function addPts(o,pts){if(!pts)return;if(typeof pts==='string')pts=pts.trim().split(/\s+|\|/).map(x=>x.split(',').map(Number));if(!Array.isArray(pts))return;if(typeof pts[0]==='number'){for(let i=0;i+1<pts.length;i+=2)o.push([pts[i+1],pts[i]]);return}pts.forEach(q=>{if(Array.isArray(q)&&q.length>=2)o.push([+q[1],+q[0]]);else if(q&&q.x!=null)o.push([+q.y,+q.x])})}
 async function routeFetch(l,prov){const a=l.a,b=l.b,dd=hav([a.lat,a.lng],[b.lat,b.lng]);
  if(dd<60)return{d:dd,t:dd/1.2,p:enc([[a.lat,a.lng],[b.lat,b.lng]])};
  const mode=prov==='osrm'&&l.mode==='transit'?'car':l.mode;
  if(prov==='kakao'){const r=await fetch(`https://apis-navi.kakaomobility.com/v1/directions?origin=${a.lng},${a.lat}&destination=${b.lng},${b.lat}&priority=RECOMMEND`,{headers:{Authorization:'KakaoAK '+SET.kakaoRest}});const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt||rt.result_code!==0)throw new Error('kakao');const p=[];rt.sections.forEach(s=>s.roads.forEach(rd=>{for(let i=0;i<rd.vertexes.length;i+=2)p.push([rd.vertexes[i+1],rd.vertexes[i]])}));return{d:rt.summary.distance,t:rt.summary.duration,p:enc(thin(p))}}
+ if(prov==='kwalk'||prov==='ktransit'){const q=`start_x=${a.lng}&start_y=${a.lat}&end_x=${b.lng}&end_y=${b.lat}&s_name=${encodeURIComponent(a.name||'출발')}&e_name=${encodeURIComponent(b.name||'도착')}`;
+  const r=await fetch(`https://dapi.kakao.com/v2/routing/${prov==='kwalk'?'walk':'publictraffic'}?${q}`,{headers:{Authorization:'KakaoAK '+SET.kakaoRest}});if(!r.ok)throw new Error('k'+r.status);const j=await r.json();
+  const rt=prov==='kwalk'?j.route:(j.routes&&j.routes[0]);if(!rt||!rt.properties)throw new Error('kroute');
+  const steps=prov==='kwalk'?(rt.legs||[]).flatMap(l=>l.steps||[]):(rt.steps||[]);const p=[];steps.forEach(st=>addPts(p,st.path&&st.path.points));if(p.length<2)p.push([a.lat,a.lng],[b.lat,b.lng]);
+  return{d:+rt.properties.totalDistance||dd,t:+rt.properties.totalTime||0,p:enc(thin(p))}}
  if(prov==='google'){const body={origin:{location:{latLng:{latitude:a.lat,longitude:a.lng}}},destination:{location:{latLng:{latitude:b.lat,longitude:b.lng}}},travelMode:{car:'DRIVE',walk:'WALK',transit:'TRANSIT'}[mode],languageCode:'ko',units:'METRIC'};if(mode==='car')body.routingPreference='TRAFFIC_UNAWARE';const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':SET.google,'X-Goog-FieldMask':'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline'},body:JSON.stringify(body)});const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt)throw new Error('google');return{d:rt.distanceMeters||dd,t:parseInt(rt.duration)||0,p:enc(thin(dec(rt.polyline.encodedPolyline)))}}
  const base=mode==='walk'?'https://routing.openstreetmap.de/routed-foot':'https://routing.openstreetmap.de/routed-car';
  const r=await fetch(`${base}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt)throw new Error('osrm');
@@ -489,7 +495,7 @@ function searchNote(t){if(t.region==='domestic')return SET.kakaoJs&&!KFAIL?'카�
 function biasPt(t){const p=[];t.items.forEach(i=>has(i)&&p.push([i.lat,i.lng]));t.stays.forEach(s=>has(s)&&p.push([s.lat,s.lng]));if(p.length){return[p.reduce((a,b)=>a+b[0],0)/p.length,p.reduce((a,b)=>a+b[1],0)/p.length]}const c=(t.region==='domestic'?CTY.KR:(CTY[t.country]||CTY.ETC)).c;return[c[0],c[1]]}
 async function searchPlaces(t,q){
  if(t.region==='domestic'&&SET.kakaoJs&&!KFAIL){try{await loadKakao();return await new Promise((res,rej)=>{new kakao.maps.services.Places().keywordSearch(q,(data,st)=>{if(st===kakao.maps.services.Status.OK)res(data.map(p=>({name:p.place_name,addr:p.road_address_name||p.address_name,lat:+p.y,lng:+p.x,cat:p.category_group_name||(p.category_name||'').split('>').pop().trim(),url:p.place_url,src:'kakao',pid:p.id,phone:p.phone})));else if(st===kakao.maps.services.Status.ZERO_RESULT)res([]);else rej(new Error(st))},{size:15})})}catch(e){}}
- if(t.region!=='domestic'&&SET.google&&!GFAIL){try{const c=biasPt(t);const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':SET.google,'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName,places.googleMapsUri,places.nationalPhoneNumber'},body:JSON.stringify({textQuery:q,languageCode:'ko',pageSize:15,locationBias:{circle:{center:{latitude:c[0],longitude:c[1]},radius:50000}}})});const j=await r.json();if(j.places)return j.places.map(p=>({name:p.displayName?.text||'',addr:p.formattedAddress||'',lat:p.location.latitude,lng:p.location.longitude,cat:p.primaryTypeDisplayName?.text||'',url:p.googleMapsUri,src:'google',pid:p.id,phone:p.nationalPhoneNumber||''}));if(!j.error)return[]}catch(e){}}
+ if(t.region!=='domestic'&&SET.google&&!GFAIL){try{const c=biasPt(t);const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':SET.google,'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName,places.googleMapsUri'},body:JSON.stringify({textQuery:q,languageCode:'ko',pageSize:15,locationBias:{circle:{center:{latitude:c[0],longitude:c[1]},radius:50000}}})});const j=await r.json();if(j.places)return j.places.map(p=>({name:p.displayName?.text||'',addr:p.formattedAddress||'',lat:p.location.latitude,lng:p.location.longitude,cat:p.primaryTypeDisplayName?.text||'',url:p.googleMapsUri,src:'google',pid:p.id,phone:''}));if(!j.error)return[]}catch(e){}}
  const cc=t.region==='domestic'?'kr':(CTY[t.country]||{}).cc||'';
  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=12&accept-language=ko&q=${encodeURIComponent(q)}${cc?'&countrycodes='+cc:''}`);const j=await r.json();
  return j.map(x=>({name:x.name||x.display_name.split(',')[0],addr:x.display_name,lat:+x.lat,lng:+x.lon,cat:x.type||'',url:`https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`,src:'osm'}))}
@@ -556,7 +562,7 @@ function openFlight(id,day){const t=trip(),it=id?t.items.find(x=>x.id===id):null
  let found=[];
  $('#look',w).addEventListener('click',async()=>{const no=$('#fno',w).value.replace(/\s/g,'').toUpperCase(),dt=$('#fdt',w).value;$('#fno',w).value=no;if(!no)return toast('편명을 입력해 주세요');if(!SET.rapid)return toast('설정에서 항공편 조회 키를 먼저 입력해 주세요');
   $('#lres',w).innerHTML='<div class="hint">조회 중…</div>';
-  try{const r=await timeout(fetch(`https://aerodatabox.p.rapidapi.com/flights/number/${encodeURIComponent(no)}/${dt}?withAircraftImage=false&withLocation=false`,{headers:{'X-RapidAPI-Key':SET.rapid,'X-RapidAPI-Host':'aerodatabox.p.rapidapi.com'}}),12000);
+  try{const mk=SET.fprov==='market';const r=await timeout(fetch(mk?`https://prod.api.market/api/v1/aedbx/aerodatabox/flights/number/${encodeURIComponent(no)}/${dt}?withAircraftImage=false&withLocation=false`:`https://aerodatabox.p.rapidapi.com/flights/number/${encodeURIComponent(no)}/${dt}?withAircraftImage=false&withLocation=false`,{headers:mk?{'x-api-market-key':SET.rapid}:{'X-RapidAPI-Key':SET.rapid,'X-RapidAPI-Host':'aerodatabox.p.rapidapi.com'}}),12000);
    if(r.status===204||r.status===404){$('#lres',w).innerHTML='<div class="hint bad">해당 날짜의 운항 정보를 찾지 못했습니다. 아직 스케줄이 공개되지 않은 항공편은 직접 입력해 주세요.</div>';return}
    if(!r.ok)throw new Error(r.status);const j=await r.json();found=(Array.isArray(j)?j:[j]).map(parseFlight).filter(Boolean);
    $('#lres',w).innerHTML=found.length?found.map((f,i)=>`<button class="res" data-fi="${i}"><b>${f.from.iata} ${f.dep} → ${f.to.iata} ${f.arr}${f.plus?' (+1)':''}</b><small>${esc(f.airline)} · ${esc(f.from.name)} → ${esc(f.to.name)}${f.dur?` · ${fDur(f.dur*60)}`:''}</small></button>`).join('')+'<div class="hint">맞는 항공편을 눌러 선택하세요.</div>':'<div class="hint bad">조회 결과가 없습니다.</div>'}
@@ -683,7 +689,7 @@ function openTripEdit(t){const isNew=!t;const s0=addD(today(),14);
   <div class="f" id="cb"><label for="tc">여행 국가</label><select class="in" id="tc">${COUNTRIES.filter(c=>c[0]!=='KR').map(c=>`<option value="${c[0]}" ${c[0]===v.country?'selected':''}>${c[1]}</option>`).join('')}</select></div>
   <div class="f row2"><div><label for="ts">출발일</label><input class="in" type="date" id="ts" value="${v.start}"></div><div><label for="te">도착일</label><input class="in" type="date" id="te" value="${v.end}"></div></div>
   <div class="f" id="cub"><label for="tcu">현지 통화</label><select class="in" id="tcu">${Object.keys(CUR).map(c=>`<option value="${c}" ${c===v.cur?'selected':''}>${c} · ${CUR[c][0]}</option>`).join('')}</select></div>
-  <div class="f"><span class="lb">기본 이동수단</span>${segHtml('mode',[['car','자동차'],['walk','도보'],['transit','대중교통']],v.defMode)}<div class="hint">구간마다 이동수단 표시를 누르면 바꿀 수 있습니다. 대중교통 경로는 해외 + Google 키 사용 시 계산됩니다.</div></div>
+  <div class="f"><span class="lb">기본 이동수단</span>${segHtml('mode',[['car','자동차'],['walk','도보'],['transit','대중교통']],v.defMode)}<div class="hint">구간마다 이동수단 표시를 누르면 바꿀 수 있습니다. 대중교통 경로는 국내는 카카오 REST 키, 해외는 Google 키가 있을 때 계산됩니다.</div></div>
   ${isNew?`<div class="f"><span class="lb">동반자</span><div class="mem" id="ml"></div><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px"><input class="in" id="mi" placeholder="이름 입력 후 추가"><button class="btn sm" id="ma" style="height:50px">추가</button></div></div>`:''}
  </div><div class="sh-f"><button class="btn" id="ok">${isNew?'여행 만들기':'저장'}</button></div>`,{cls:'tall'});
  const vis=()=>{const dom=segVal(w,'region')==='domestic';$('#cb',w).style.display=dom?'none':'';$('#cub',w).style.display=dom?'none':''};
@@ -703,15 +709,15 @@ function openTripEdit(t){const isNew=!t;const s0=addD(today(),14);
 function openSettings(){const k=(id,label,val,ph,help)=>`<div class="f"><label for="${id}">${label}</label><input class="in" id="${id}" value="${esc(val)}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="hint ${val?'ok':''}">${val?'입력됨 · ':''}${help}</div></div>`;
  const w=sheet(`${shHead('설정')}<div class="sh-b">
   <div class="box">키를 넣지 않아도 무료 지도(OpenStreetMap)로 지도·검색·경로가 동작합니다. 키를 넣으면 국내는 카카오맵, 해외는 구글지도로 바뀌고 검색이 훨씬 정확해집니다. 키는 이 휴대폰에만 저장됩니다.</div>
-  ${k('k1','카카오 JavaScript 키 (국내 지도·장소 검색)',SET.kakaoJs,'카카오 개발자센터 앱 키','카카오 개발자센터 → 앱 → 플랫폼(Web)에 앱 주소 등록 필요')}
-  ${k('k2','카카오 REST API 키 (국내 자동차 길찾기)',SET.kakaoRest,'선택 사항','카카오모빌리티 길찾기 사용 · 없으면 무료 경로로 계산')}
+  ${k('k1','카카오 JavaScript 키 (국내 지도·장소 검색)',SET.kakaoJs,'32자리 영문·숫자','[앱]→[플랫폼 키]→[JavaScript 키]의 「JavaScript SDK 도메인」에 앱 주소 등록 필요')}
+  ${k('k2','카카오 REST API 키 (국내 대중교통·도보·자동차 경로)',SET.kakaoRest,'선택 사항','대중교통·도보는 카카오맵, 자동차는 카카오모빌리티로 계산 · 없으면 무료 경로')}
   ${k('k3','Google 지도 API 키 (해외 지도·검색·경로)',SET.google,'AIza로 시작','Maps JavaScript · Places(New) · Routes API 사용 설정 필요')}
-  ${k('k4','항공편 조회 키 (AeroDataBox · RapidAPI)',SET.rapid,'선택 사항','편명으로 공항·시각 자동 입력 · 무료 요금제 월 사용량 제한')}
+  <div class="f"><span class="lb">항공편 조회 키 발급처 (AeroDataBox)</span>${segHtml('fprov',[['rapid','RapidAPI'],['market','API.market']],SET.fprov||'rapid')}</div>${k('k4','항공편 조회 키',SET.rapid,'선택 사항','편명으로 공항·시각 자동 입력 · 무료 요금제는 사용량 제한')}
   <div class="f"><span class="lb">환율</span><div class="box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${SET.ratesAt?`최근 갱신 ${new Date(SET.ratesAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}<br>${rateTxt('JPY',rateOf('JPY'))} · ${rateTxt('USD',rateOf('USD'))}`:'아직 불러오지 않았습니다 (기본값 사용 중)'}</span><button class="btn gray sm" id="rt">갱신</button></div></div>
   <div class="f"><span class="lb">백업·복원</span><div class="dz"><button class="btn gray sm" id="bx">${ic('down')}백업 파일 저장</button><button class="btn gray sm" id="bc">${ic('copy')}백업 복사</button><label class="btn gray sm" for="bi" style="cursor:pointer">${ic('up')}백업 불러오기</label><input type="file" id="bi" accept=".json,application/json" hidden></div><div class="hint">자료는 이 휴대폰의 앱 안에 저장됩니다. 휴대폰 교체·앱 삭제 전에는 꼭 백업 파일을 저장해 두세요.</div></div>
   <div class="hint" style="text-align:center;margin-top:8px">여행노트 ${VER}</div>
  </div><div class="sh-f"><button class="btn" id="ok">저장</button></div>`,{cls:'tall'});
- $('#ok',w).addEventListener('click',()=>{const n={kakaoJs:$('#k1',w).value.trim(),kakaoRest:$('#k2',w).value.trim(),google:$('#k3',w).value.trim(),rapid:$('#k4',w).value.trim()};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
+ bindSeg(w);$('#ok',w).addEventListener('click',()=>{const n={kakaoJs:$('#k1',w).value.trim(),kakaoRest:$('#k2',w).value.trim(),google:$('#k3',w).value.trim(),rapid:$('#k4',w).value.trim(),fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
  $('#rt',w).addEventListener('click',async()=>{await fetchRates(true);closeSheet(w);setTimeout(openSettings,300)});
  $('#bx',w).addEventListener('click',()=>download(DB.trips,`여행노트_백업_${today()}.json`));
  $('#bc',w).addEventListener('click',()=>navigator.clipboard.writeText(JSON.stringify({app:'tripnote',ver:1,trips:DB.trips})).then(()=>toast('백업 내용을 복사했습니다'),()=>toast('복사하지 못했습니다')));
