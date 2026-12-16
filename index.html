@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v2.9</title>
+<title>여행노트 v3.2</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -209,6 +209,7 @@ button.dempty b{display:block;color:var(--ink);font-size:15px}button.dempty smal
 .micb.rec{background:#F04452!important;color:#fff;animation:pu 1.2s infinite}.micb:disabled{opacity:.5}
 @keyframes pu{0%,100%{box-shadow:0 0 0 0 rgba(240,68,82,.5)}50%{box-shadow:0 0 0 10px rgba(240,68,82,0)}}
 .recbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:700;color:#F04452;background:var(--reds);border-radius:12px;padding:8px 12px;margin-bottom:8px}.recbar i{width:10px;height:10px;border-radius:50%;background:#F04452;animation:bl 1s infinite}.recbar span{font-weight:500;color:var(--sub);font-size:12.5px}.recbar.wait{color:var(--pri);background:var(--pris)}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#191F28;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14.5px}.updbar .btn{flex:none;height:38px}
 .recbar span#recm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv{flex:none;width:72px;height:8px;border-radius:4px;background:color-mix(in srgb,#F04452 18%,transparent);overflow:hidden}.lv s{display:block;height:100%;width:4%;background:#F7A1A8;border-radius:4px;transition:width .1s}.lv s.hot{background:#F04452}
 .live{font-size:16px;font-weight:600;line-height:1.45;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:var(--card);border:1.5px dashed var(--pri);color:var(--text);min-height:44px}
 .mg small.by{display:block;font-size:11.5px;color:var(--mute);margin-top:3px;padding:0 4px}.mg.user small.by{text-align:right}
@@ -419,7 +420,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v2.9';
+const VER='v3.2';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -635,6 +636,12 @@ function arc(a,b){const r=Math.PI/180,f1=a[0]*r,l1=a[1]*r,f2=b[0]*r,l2=b[1]*r;co
 
 /* ---------- 공통 UI ---------- */
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2300)}
+let updShown=false;
+async function checkUpdate(manual){if(location.protocol!=='https:'&&!manual)return;try{if(manual)toast('최신 버전을 확인하는 중…');const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='(v[\d.]+)'/);
+ if(!m){if(manual)toast('확인하지 못했습니다. 인터넷 연결을 확인해 주세요');return}
+ if(m[1]===VER){if(manual)toast(`최신 버전입니다 (${VER})`);return}
+ if(updShown&&!manual)return;updShown=true;const b=document.createElement('div');b.className='updbar';b.innerHTML=`<span><b>새 버전 ${esc(m[1])}</b>이 있습니다 (지금 ${VER})</span><button type="button" class="btn sm">지금 적용</button>`;document.body.appendChild(b);
+ $('button',b).addEventListener('click',async()=>{b.querySelector('button').textContent='적용 중…';try{const rs=await navigator.serviceWorker?.getRegistrations();for(const g of rs||[])await g.unregister();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?u='+Date.now())})}catch(e){if(manual)toast('확인하지 못했습니다. 인터넷 연결을 확인해 주세요')}}
 function sheet(html,o={}){const w=document.createElement('div');w.className='sh-wrap';w.innerHTML=`<div class="sh-bg"></div><div class="sh ${o.cls||''}" role="dialog" aria-modal="true"><div class="sh-grab"></div>${html}</div>`;document.body.appendChild(w);requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));w.querySelector('.sh-bg').addEventListener('click',()=>closeSheet(w));w.addEventListener('click',e=>{if(e.target.closest('[data-x]'))closeSheet(w)});return w}
 function closeSheet(w){w=w||$$('.sh-wrap').pop();if(!w)return;w.classList.remove('on');setTimeout(()=>w.remove(),280)}
 const shHead=t=>`<div class="sh-h"><b>${t}</b><button class="ib" data-x aria-label="닫기">${ic('x')}</button></div>`;
@@ -1092,15 +1099,15 @@ function openSettings(){const k=(id,label,val,ph,help)=>`<div class="f"><label f
   <button type="button" class="btn gray sm" id="ckb" style="width:100%;margin-bottom:18px">${ic('info')}AI 연결 점검 (키·마이크·소리)</button>
   ${k('k6','Gemini API 키 (AI 비서·사진 읽기·음성·유튜브 · 무료)',SET.gemini||'','AQ. 또는 AIza로 시작','aistudio.google.com/apikey 에서 발급 · 이 키 하나로 모든 AI 기능 사용 가능')}
   ${k('k5','Claude API 키 (선택 · 유료)',SET.claude||'','sk-ant-로 시작 · 없어도 됩니다','platform.claude.com에서 발급 · 선불 충전 후 사용한 만큼 차감(1회 약 10~70원)')}
-  <div class="f"><span class="lb">두 키를 모두 넣었을 때 먼저 쓸 AI</span>${segHtml('aipref',[['gemini','Gemini 먼저 (무료)'],['claude','Claude 먼저 (유료)']],SET.aiPref||'gemini')}<div class="hint">먼저 쓰는 AI가 안 되면(무료 한도 초과·충전금 소진 등) 다른 AI로 자동으로 넘어갑니다. 키가 하나뿐이면 그 AI만 씁니다.</div></div>
+  <div class="f"><span class="lb">AI 사용 방식 (두 키를 모두 넣었을 때)</span>${segHtml('aipref',[['smart','추천 · 혼합'],['gemini','Gemini 먼저'],['claude','Claude 먼저']],SET.aiPref||'smart')}<div class="hint"><b>추천 · 혼합</b> = 평소엔 무료 Gemini가 답하고, 「웹 검색」이 Gemini 무료로 안 될 때만 Claude(유료)가 검색해서 답합니다. 어느 AI든 안 되면 다른 AI로 자동 전환. 키가 하나뿐이면 그 AI만 씁니다.</div></div>
   ${k('k3','Google 지도 API 키 (해외 지도·검색·경로)',SET.google,'AIza로 시작','Maps JavaScript · Places(New) · Routes API 사용 설정 필요')}
   <div class="f"><span class="lb">항공편 조회 키 발급처 (AeroDataBox)</span>${segHtml('fprov',[['rapid','RapidAPI'],['market','API.market']],SET.fprov||'rapid')}</div>${k('k4','항공편 조회 키',SET.rapid,'선택 사항','편명으로 공항·시각 자동 입력 · 무료 요금제는 사용량 제한')}
   <div class="f"><span class="lb">환율</span><div class="box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${SET.ratesAt?`최근 갱신 ${new Date(SET.ratesAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}<br>${rateTxt('JPY',rateOf('JPY'))} · ${rateTxt('USD',rateOf('USD'))}`:'아직 불러오지 않았습니다 (기본값 사용 중)'}</span><button class="btn gray sm" id="rt">갱신</button></div></div>
   <div class="f"><span class="lb">기기 간 옮기기 (인터넷·메일 없이)</span><div class="dz"><button class="btn sm" id="qrr">${ic('qr')}QR로 받기</button><button class="btn gray sm" id="qra">${ic('qr')}전체 여행 QR로 보내기</button></div><div class="hint">PC 화면의 QR을 아이폰 카메라로 비추면 일정이 넘어옵니다. 외부 서버를 거치지 않습니다.</div></div>
   <div class="f"><span class="lb">백업·복원</span><div class="dz"><button class="btn gray sm" id="bx">${ic('down')}백업 파일 저장</button><button class="btn gray sm" id="bc">${ic('copy')}백업 복사</button><label class="btn gray sm" for="bi" style="cursor:pointer">${ic('up')}백업 불러오기</label><input type="file" id="bi" accept=".json,application/json" hidden></div><div class="hint">자료는 이 휴대폰의 앱 안에 저장됩니다. 휴대폰 교체·앱 삭제 전에는 꼭 백업 파일을 저장해 두세요.</div></div>
-  <div class="hint" style="text-align:center;margin-top:8px">여행노트 ${VER}</div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px"><span class="hint" style="margin:0">지금 실행 중: <b>여행노트 ${VER}</b></span><button type="button" class="btn gray sm" id="upd" style="height:34px">${ic('down')}최신 버전 확인</button></div>
  </div><div class="sh-f"><button class="btn" id="ok">저장</button></div>`,{cls:'tall'});
- bindSeg(w);$('#ok',w).addEventListener('click',()=>{const kv=id=>$(id,w).value.replace(/\s+/g,'');const n={kakaoJs:kv('#k1'),kakaoRest:kv('#k2'),google:kv('#k3'),rapid:kv('#k4'),claude:kv('#k5'),gemini:kv('#k6'),aiPref:segVal(w,'aipref')||'gemini',fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});if(n.gemini!==SET.gemini)SET.gemModel='';Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
+ $('#upd',w).addEventListener('click',()=>checkUpdate(true));bindSeg(w);$('#ok',w).addEventListener('click',()=>{const kv=id=>$(id,w).value.replace(/\s+/g,'');const n={kakaoJs:kv('#k1'),kakaoRest:kv('#k2'),google:kv('#k3'),rapid:kv('#k4'),claude:kv('#k5'),gemini:kv('#k6'),aiPref:segVal(w,'aipref')||'smart',fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});if(n.gemini!==SET.gemini){SET.gemModel='';SET.gemLite='';SET.gemBad={};SET.gemNoWeb={};SET.gemNoWebAll=0;GEML=null}Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
  $('#ckb',w).addEventListener('click',()=>{$('#ok',w).click();setTimeout(aiCheck,700)});
  $('#qrr',w).addEventListener('click',()=>{closeSheet(w);setTimeout(qrRecv,250)});$('#qra',w).addEventListener('click',()=>{if(!DB.trips.length)return toast('보낼 여행이 없습니다');closeSheet(w);setTimeout(()=>qrSend(DB.trips,`여행 ${DB.trips.length}개`),250)});
  $('#rt',w).addEventListener('click',async()=>{await fetchRates(true);closeSheet(w);setTimeout(openSettings,300)});
@@ -1251,7 +1258,7 @@ async function aiCourses(t,area){const D=nDays(t);const stay=t.stays.map(s=>s.na
  for(const E of eng){try{if(E==='claude'){content=[];const msgs=[{role:'user',content:prompt}];
  for(let k=0;k<3;k++){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:8000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:8,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}],messages:k?[msgs[0],{role:'assistant',content}]:msgs})}),180000);
   const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}
-  text=content.filter(c=>c.type==='text').map(c=>c.text).join('')}else{text=await gemChat('너는 여행 코스 플래너다. 설명 없이 JSON 하나만 출력한다.',[{role:'user',parts:[{text:prompt}]}],true)}if(text.indexOf('{')>=0)break}catch(e){lastErr=e;text=''}}
+  text=content.filter(c=>c.type==='text').map(c=>c.text).join('')}else{text=await gemChat('너는 여행 코스 플래너다. 설명 없이 JSON 하나만 출력한다.',[{role:'user',parts:[{text:prompt}]}],true,false,webStrict())}if(text.indexOf('{')>=0)break}catch(e){lastErr=e;text=''}}
  if(!text&&lastErr)throw lastErr;const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('응답을 해석하지 못했습니다');
  let J;try{J=JSON.parse(text.slice(a,b+1))}catch(e){throw new Error('응답 형식 오류 — 다시 시도해 주세요')}
  const src=[],seen=new Set();content.forEach(c=>{if(c.type==='web_search_tool_result'&&Array.isArray(c.content))c.content.forEach(x=>{if(x.url&&!seen.has(x.url)){seen.add(x.url);src.push({title:x.title,url:x.url})}})});
@@ -1404,17 +1411,33 @@ function embedHtml(L){if(L.kind==='yt')return `<div class="vbox"><iframe id="ytf
  if(L.kind==='ig')return `<div class="igbox"><iframe src="https://www.instagram.com/${L.vid}/embed/captioned/" title="인스타그램 게시물" scrolling="yes"></iframe></div>`;return ''}
 const tsSec=s=>{const p=String(s||'').split(':').map(Number);if(p.some(isNaN)||!p.length)return null;return p.reduce((a,b)=>a*60+b,0)};
 function parseJ(txt){const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('AI 응답을 해석하지 못했습니다');return JSON.parse(txt.slice(a,b+1))}
-async function gemModel(){if(SET.gemModel)return SET.gemModel;try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':SET.gemini}});const j=await r.json();const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-[\d.]+-flash$/.test(n)).sort((a,b)=>parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1]));if(ms[0]){SET.gemModel=ms[0];saveSet();return ms[0]}}catch(e){}return'gemini-2.5-flash'}
-const thinkOff=()=>SET.noThink?{}:{thinkingConfig:{thinkingBudget:0}};
-async function gemLite(){if(SET.gemLite!==undefined&&SET.gemLite!==null)return SET.gemLite||await gemModel();try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':SET.gemini}});const j=await r.json();const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-[\d.]+-flash-lite$/.test(n)).sort((a,b)=>parseFloat(b.split('-')[1])-parseFloat(a.split('-')[1]));SET.gemLite=ms[0]||'';saveSet()}catch(e){SET.gemLite=''}return SET.gemLite||await gemModel()}
-async function gemFast(parts){for(let a=0;a<3;a++){const model=await gemLite();try{const j=await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{'x-goog-api-key':SET.gemini},{contents:[{parts}],generationConfig:{temperature:0,...thinkOff()}},60000);return((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').trim()}catch(e){const m=e.message||'';if(/thinking/i.test(m)&&!SET.noThink){SET.noThink=true;saveSet();continue}if(/not found|not supported/i.test(m)&&SET.gemLite){SET.gemLite='';saveSet();continue}throw e}}}
-async function gemCall(parts,json){const model=await gemModel();const r=await timeout(fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':SET.gemini},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:.3,...(json?{responseMimeType:'application/json'}:{})}})}),240000);
- const j=await r.json();if(j.error){if(/not found|not supported/i.test(j.error.message||'')){SET.gemModel='';saveSet()}throw new Error(j.error.message||'Gemini 오류')}return((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('')}
+const GEMBASE='https://generativelanguage.googleapis.com/v1beta/models';let GEML=null,GEM_USED='';
+async function gemList(){if(GEML)return GEML;try{const r=await fetch(GEMBASE+'?pageSize=200',{headers:{'x-goog-api-key':SET.gemini}});const j=await r.json();if(j.error)throw new Error(j.error.message);GEML=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))}catch(e){GEML=[]}return GEML}
+async function gemCands(lite){const L=await gemList(),v=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[])[1]||0);const fl=L.filter(n=>/^gemini-[\d.]+-flash$/.test(n)).sort((a,b)=>v(b)-v(a)),lt=L.filter(n=>/^gemini-[\d.]+-flash-lite$/.test(n)).sort((a,b)=>v(b)-v(a));
+ let c=[...new Set([...(lite?[...lt,...fl]:[...fl,...lt]),'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'])];const bad=SET.gemBad||{},now=Date.now();let good=c.filter(m=>!(bad[m]&&now-bad[m]<864e5));const pref=lite?SET.gemLite:SET.gemModel;if(pref&&good.includes(pref)){good=good.filter(m=>m!==pref);good.unshift(pref)}return good.length?good:c}
+async function gemModel(){return(await gemCands(false))[0]}async function gemLite(){return(await gemCands(true))[0]}
+async function gemGen({parts,contents,sys,web,fast,lite,json,temp=.4,ms=90000,strict}){let last=null,webFail=0;const tried=[];if(web&&strict&&SET.gemNoWebAll&&Date.now()-SET.gemNoWebAll<864e5){const E=new Error('Gemini 무료 등급으로는 웹 검색이 안 됩니다 → Claude(유료)로 검색합니다');E.webNeed=true;throw E}
+ for(const model of await gemCands(lite)){const nw=SET.gemNoWeb||{},noW=nw[model]&&Date.now()-nw[model]<864e5;if(web&&strict&&noW){webFail++;continue}let useWeb=!!web&&!noW;
+  for(let a=0;a<3;a++){const body={contents:contents||[{parts}],...(sys?{systemInstruction:{parts:[{text:sys}]}}:{}),...(useWeb?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:temp,...(json?{responseMimeType:'application/json'}:{}),...(fast&&!SET.noThink?{thinkingConfig:{thinkingBudget:0}}:{})}};
+   try{const j=await postJSON(`${GEMBASE}/${model}:generateContent`,{'x-goog-api-key':SET.gemini},body,useWeb?120000:ms);
+    const out=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').trim();
+    if(lite)SET.gemLite=model;else SET.gemModel=model;saveSet();GEM_USED=model+(web&&!useWeb?' · 웹검색 없이':'');return out}
+   catch(e){last=e;const m=e.message||'';
+    if(/API key not valid|API_KEY_INVALID|UNAUTHENTICATED|ACCESS_TOKEN|\(401\)/i.test(m))throw e;
+    if(fast&&!SET.noThink&&/thinking/i.test(m)){SET.noThink=true;saveSet();continue}
+    if(useWeb&&/search|tool|grounding|billing|FAILED_PRECONDITION|limit: 0|free tier|paid/i.test(m)){useWeb=false;SET.gemNoWeb=SET.gemNoWeb||{};SET.gemNoWeb[model]=Date.now();saveSet();if(strict){webFail++;if(webFail>=2){SET.gemNoWebAll=Date.now();saveSet();const E=new Error('Gemini 무료 등급으로는 웹 검색이 안 됩니다 → Claude(유료)로 검색합니다');E.webNeed=true;throw E}break}continue}
+    if(/not found|not supported|billing|FAILED_PRECONDITION|limit: 0|free tier|paid|PERMISSION_DENIED|\(403\)|\(404\)|\(400\)/i.test(m)){SET.gemBad=SET.gemBad||{};SET.gemBad[model]=Date.now();saveSet();tried.push(model);break}
+    throw e}}}
+ if(web&&strict&&webFail){const E=new Error('Gemini 무료 등급으로는 웹 검색이 안 됩니다 → Claude(유료)로 검색합니다');E.webNeed=true;throw E}
+ if(last&&tried.length){last.message=`${last.message} [시도한 모델: ${tried.join(', ')}]`}throw last||new Error('사용할 수 있는 Gemini 모델이 없습니다')}
+async function gemFast(parts){return gemGen({parts,lite:true,fast:true,temp:0,ms:60000})}
+async function gemCall(parts,json){return gemGen({parts,json,temp:.3,ms:240000})}
 async function claudeCall(content,max=2500){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:max,messages:[{role:'user',content}]})}),120000);const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
 const hasAI=()=>!!(SET.gemini||SET.claude);
 const aiOrder=()=>(SET.aiPref==='claude'?['claude','gemini']:['gemini','claude']).filter(x=>SET[x]);
 const aiName=()=>aiOrder()[0]==='claude'?'Claude':'Gemini';
-const AI_LAST={};async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');const ers=[];for(const e of o){const t0=Date.now();try{const v=await fns[e]();AI_LAST.name=e==='claude'?'Claude':'Gemini';AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];return v}catch(x){ers.push([e==='claude'?'Claude':'Gemini',x]);console.warn('AI 실패 → 다음 AI로',e,x)}}
+const webStrict=()=>!!SET.claude&&(SET.aiPref||'smart')==='smart';
+const AI_LAST={};async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');const ers=[];for(const e of o){const t0=Date.now();try{const v=await fns[e]();AI_LAST.name=e==='claude'?'Claude':'Gemini'+(GEM_USED?` (${GEM_USED})`:'');AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];AI_LAST.why=ers.some(([,y])=>y&&y.webNeed)?'웹 검색':'';return v}catch(x){ers.push([e==='claude'?'Claude':'Gemini',x]);console.warn('AI 실패 → 다음 AI로',e,x)}}
  const lines=ers.map(([n,x],i)=>`${ers.length>1?(i+1)+'. ':''}${n}: ${aiErr(x,n)}`);if(!SET.gemini)lines.push('※ Gemini 키가 없어 무료 AI로 바꿀 수 없습니다. 설정에서 Gemini 키를 넣어 주세요.');else if(!SET.claude&&ers.length===1){}const E=new Error(lines.join('\n'));E.multi=true;throw E}
 async function aiText(prompt){return aiTry({gemini:()=>gemCall([{text:prompt}]),claude:()=>claudeCall([{type:'text',text:prompt}])})}
 async function aiVision(blob,prompt){const data=await b64(blob);return aiTry({claude:()=>claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]),gemini:()=>gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:prompt}])})}
@@ -1533,7 +1556,7 @@ async function chatSend(t,c,text,imgKey){const extra={item:c.itemId?t.items.find
  const _c=async()=>{const msgs=[];for(const m of hist){const role=m.r==='user'?'user':'assistant';const content=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}})}content.push({type:'text',text:m.x||'(사진)'});if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content.push(...content);else msgs.push({role,content})}
   return claudeMsgs(sys,msgs,chatMode()==='voice'?700:2500,CHAT.web)};
  const _g=async()=>{const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
-  return gemChat(sys,contents,CHAT.web,chatMode()==='voice')};
+  return gemChat(sys,contents,CHAT.web,chatMode()==='voice',webStrict())};
  out=await aiTry({claude:_c,gemini:_g});
  return out.trim()||'답을 받지 못했습니다. 다시 시도해 주세요.'}
 const QUICK=['오늘 일정 정리해 줘','지금 근처 맛집 추천해 줘','비 오면 대신 갈 곳은?','이 메뉴판 번역해 줘','남은 일정 동선 점검해 줘','현지에서 조심할 점은?'];
@@ -1556,7 +1579,7 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
 function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.kb=!!CHAT.draft;CHAT.pendImg=null;save();return c}
 async function chatGo(){const t=trip(),c=t.chats.find(x=>x.id===CHAT.id);const x=($('#cx')?.value||CHAT.draft).trim();if(!x&&!CHAT.pendImg)return;if(!hasAI())return toast('설정에서 Claude 또는 Gemini 키를 넣어 주세요');
  c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();rerenderAI();
- const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.fb?'(자동 전환)':''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
+ const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.why?' · 웹 검색용(유료)':AI_LAST.fb?'(자동 전환)':''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
 const rerenderAI=()=>{if(cur.tab==='ai'&&trip())renderAI($('#tmain'))};
 
 /* ---------- 음성 질문·읽어 주기 ---------- */
@@ -1626,13 +1649,15 @@ async function importData(j,src){const ts=(j.trips||[]).filter(x=>x&&x.id&&x.sta
  cur.tripId=ts.length===1?ts[0].id:null;cur.tab='plan';cur.day=0;MAP.ready=false;render();toast(`${src}로 ${ts.length}개 여행을 불러왔습니다`)}
 
 /* ---------- AI 호출 공통 (오류 안내·자동 재시도) ---------- */
-function aiErr(e,who){if(e&&e.multi)return e.message;const m=String(e&&e.message||e);
+function aiErr(e,who){if(e&&(e.multi||e.webNeed))return e.message;const m=String(e&&e.message||e);
  if(/abort/i.test(m))return `${who} 응답이 너무 오래 걸려 중단했습니다. 다시 시도해 주세요`;
  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '인터넷 연결이 안 되거나 접속이 막혀 있습니다 (와이파이·데이터 확인)';
  if(/x-api-key|authentication|invalid.*key|API key not valid|API_KEY_INVALID|401/i.test(m))return `${who} 키가 올바르지 않습니다. 설정에서 키 전체를 다시 붙여넣어 주세요`;
- if(/credit balance|billing|purchase credits/i.test(m))return 'Claude 충전 잔액이 없습니다 (충전하지 않으려면 설정에서 Claude 키 칸을 비우고 저장)';
+ const raw=`\n(원문: ${m.replace(/\s+/g,' ').slice(0,160)})`;
+ if(who==='Claude'&&/credit balance|billing|purchase credits/i.test(m))return 'Claude 충전 잔액이 없습니다 (충전하지 않으려면 설정에서 Claude 키 칸을 비우고 저장)';
+ if(who==='Gemini'&&/billing|FAILED_PRECONDITION|free tier|limit: 0|paid/i.test(m))return 'Gemini가 「무료로는 쓸 수 없다(결제 필요)」고 답했습니다. 무료 모델로 자동 재시도했지만 모두 거절됐습니다. 키를 만든 프로젝트가 「Default Gemini Project」인지 확인하고, AI Studio에서 키를 새로 만들어 넣어 주세요'+raw;
  if(/quota|RESOURCE_EXHAUSTED|rate limit|429/i.test(m))return `${who} 사용 한도를 넘었습니다. 1~2분 뒤 다시 시도해 주세요`;
- return `${who} 오류: ${m}`}
+ return `${who} 오류: ${m.slice(0,240)}`}
 async function postJSON(url,headers,body,ms=90000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({error:{message:'HTTP '+r.status}}));if(j.error)throw new Error((j.error.message||j.error.type||'오류')+(r.status?` (${r.status})`:''));return j}finally{clearTimeout(tm)}}
 const CLH=()=>({'x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 async function claudeModelFix(){try{const r=await fetch('https://api.anthropic.com/v1/models?limit=50',{headers:CLH()});const j=await r.json();const ids=(j.data||[]).map(d=>d.id);const pick=ids.find(i=>/sonnet/.test(i))||ids[0];if(pick){SET.claudeModel=pick;saveSet();return pick}}catch(e){}return null}
@@ -1641,8 +1666,8 @@ async function claudeMsgs(sys,msgs,maxTok,web){let useWeb=web,note='';
     content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}return content.filter(x=>x.type==='text').map(x=>x.text).join('').trim()+note}
   catch(e){const m=e.message||'';if(useWeb&&/web_search|tool|not enabled|not supported|permission/i.test(m)){useWeb=false;note='\n\n(웹 검색이 꺼져 있는 Claude 계정이라 검색 없이 답했습니다)';continue}
    if(/model/i.test(m)&&/not.?found|invalid|does not exist/i.test(m)&&attempt===0){if(await claudeModelFix())continue}throw e}}}
-async function gemChat(sys,contents,web,fast){let useWeb=web;for(let a=0;a<3;a++){try{const model=await gemModel();const j=await postJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{'x-goog-api-key':SET.gemini},{systemInstruction:{parts:[{text:sys}]},contents,...(useWeb?{tools:[{google_search:{}}]}:{}),generationConfig:{temperature:.6,...(fast?thinkOff():{})}},useWeb?120000:70000);
-  return((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').trim()}catch(e){if(fast&&/thinking/i.test(e.message||'')&&!SET.noThink){SET.noThink=true;saveSet();continue}if(useWeb&&/search|tool|grounding/i.test(e.message||'')){useWeb=false;continue}if(/not found|not supported/i.test(e.message||'')){SET.gemModel='';saveSet();if(a===0)continue}throw e}}}
+
+async function gemChat(sys,contents,web,fast,strict){return gemGen({sys,contents,web,fast,strict,temp:.6,ms:70000})}
 
 /* ---------- AI 연결 점검 ---------- */
 async function aiCheck(){const mask=k=>k?`${k.slice(0,7)}…${k.slice(-4)} (${k.length}자)`:'';
@@ -1650,11 +1675,11 @@ async function aiCheck(){const mask=k=>k?`${k.slice(0,7)}…${k.slice(-4)} (${k.
  const w=sheet(`${shHead('AI 연결 점검')}<div class="sh-b"><div class="ckl">${rows.map(([k,l])=>`<div class="ckr" id="ck-${k}"><i class="ckd wait"></i><b>${l}</b><span>확인 중…</span></div>`).join('')}</div><div class="box" id="ckh" style="margin-top:14px">각 항목이 <b style="color:var(--green)">초록</b>이면 정상, <b style="color:var(--red)">빨강</b>이면 아래 안내대로 고쳐 주세요.</div></div><div class="sh-f"><button class="btn" data-x>닫기</button></div>`,{cls:'tall'});
  const set=(k,ok,msg)=>{const r=$('#ck-'+k,w);if(!r)return;$('.ckd',r).className='ckd '+(ok===true?'ok':ok===false?'bad':'warn');$('span',r).innerHTML=msg};
  const sa=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
- set('ver',true,`${VER} <span style="color:var(--sub)">(설명서·최신 파일과 같은지 확인)</span>`);{const o=aiOrder();set('order',o.length?true:false,o.length?o.map((x,i)=>`${i+1}. ${x==='claude'?'Claude(유료)':'Gemini(무료)'}`).join(' → ')+(o.length>1?' <span style="color:var(--sub)">· 실패하면 다음으로 자동 전환</span>':''):'키 없음')}
+ set('ver',true,`${VER} <span style="color:var(--sub)">(설명서·최신 파일과 같은지 확인)</span>`);{const o=aiOrder();set('order',o.length?true:false,o.length?(webStrict()?'평소 <b>Gemini(무료)</b> · 웹 검색이 무료로 안 될 때만 <b>Claude(유료)</b>':o.map((x,i)=>`${i+1}. ${x==='claude'?'Claude(유료)':'Gemini(무료)'}`).join(' → '))+(o.length>1?' <span style="color:var(--sub)">· 실패하면 다른 AI로 자동 전환</span>':''):'키 없음')}
  set('where',sa?true:null,sa?'홈 화면 앱':'사파리 브라우저 — <b>홈 화면 앱과 키·자료가 따로 저장</b>됩니다. 평소 쓰는 쪽(홈 화면 앱)에서 키를 넣어 주세요');
  set('keys',!!(SET.claude||SET.gemini),`Claude ${SET.claude?'<b style="color:var(--green)">'+esc(mask(SET.claude))+'</b>':'<b style="color:var(--red)">없음</b>'}<br>Gemini ${SET.gemini?'<b style="color:var(--green)">'+esc(mask(SET.gemini))+'</b>':'<b style="color:var(--red)">없음</b> (음성 질문에 필요)'}`);
  if(SET.claude){try{const a=await claudeMsgs('짧게 답한다',[{role:'user',content:[{type:'text',text:'연결 확인: "정상"이라고만 답해'}]}],20,false);set('claude',true,`정상 (${esc(SET.claudeModel||'claude-sonnet-5-5')}) · 답: ${esc(a.slice(0,20))}`)}catch(e){set('claude',false,esc(aiErr(e,'Claude')))}}else set('claude',null,'키 없음 (Gemini가 대신 답합니다)');
- if(SET.gemini){try{const a=await gemChat('짧게 답한다',[{role:'user',parts:[{text:'연결 확인: "정상"이라고만 답해'}]}],false);set('gemini',true,`정상 (${esc(SET.gemModel||'')}) · 답: ${esc(a.slice(0,20))}`)}catch(e){set('gemini',false,esc(aiErr(e,'Gemini')))}}else set('gemini',null,'키 없음 — <b>음성 질문은 Gemini 키가 있어야 안정적</b>입니다');
+ if(SET.gemini){try{const a=await gemChat('짧게 답한다',[{role:'user',parts:[{text:'연결 확인: "정상"이라고만 답해'}]}],false);set('gemini',true,`정상 (${esc(GEM_USED||SET.gemModel||'')}) · 답: ${esc(a.slice(0,20))}`)}catch(e){set('gemini',false,esc(aiErr(e,'Gemini')))}}else set('gemini',null,'키 없음 — <b>음성 질문은 Gemini 키가 있어야 안정적</b>입니다');
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('지원 안 함');const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());set('mic',true,'사용 가능')}catch(e){set('mic',false,`쓸 수 없음 — 아이폰 <b>설정 → 개인정보 보호 및 보안 → 마이크</b>, 또는 <b>설정 → Safari → 마이크 → 허용</b>`)}
  {const live=SRC&&!(SET.srBlocked&&SET.gemini);set('voice',SET.gemini||live?(SET.srBlocked?null:true):false,(SET.srBlocked?`<b>아이폰 실시간 인식: 막힘</b> (${esc(SET.srWhy||'홈 화면 앱 제한')}) → ${SET.gemini?'<b>Gemini 녹음 방식</b>으로 자동 사용 중':'<b style="color:var(--red)">Gemini 키가 없어 음성 질문 불가</b>'}`:SRC?'아이폰 실시간 인식 먼저 시도 → 안 되면 '+(SET.gemini?'Gemini 녹음 방식':'사용 불가'):(SET.gemini?'Gemini 녹음 방식':'사용 불가 — Gemini 키 필요'))+`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="btn sm" id="ckv" style="height:34px">3초 말하기 시험</button>${SET.srBlocked?'<button class="btn gray sm" id="ckr" style="height:34px">실시간 인식 다시 시도</button>':''}</div><div id="ckvo" style="margin-top:6px"></div>`);
   const ckr=$('#ckr',w);ckr&&ckr.addEventListener('click',()=>{SET.srBlocked=false;SET.srWhy='';saveSet();toast('다음에 마이크를 누를 때 실시간 인식을 다시 시도합니다');ckr.remove()});
@@ -1697,7 +1722,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.targe
 
 load();if(!DB.trips.length&&!localStorage.getItem('tripnote.init')){sample();try{localStorage.setItem('tripnote.init','1')}catch(e){}}
 render();fetchRates(false);preloadNavi();setTimeout(gcImgs,3000);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+ setTimeout(()=>checkUpdate(false),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
 </script>
 </body>
