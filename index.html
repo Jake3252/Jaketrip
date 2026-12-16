@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v2.6</title>
+<title>여행노트 v2.7</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -416,7 +416,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v2.6';
+const VER='v2.7';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1087,8 +1087,9 @@ function openSettings(){const k=(id,label,val,ph,help)=>`<div class="f"><label f
   ${k('k1','카카오 JavaScript 키 (국내 지도·장소 검색)',SET.kakaoJs,'32자리 영문·숫자','[앱]→[플랫폼 키]→[JavaScript 키]의 「JavaScript SDK 도메인」에 앱 주소 등록 필요')}
   ${k('k2','카카오 REST API 키 (국내 대중교통·도보·자동차 경로)',SET.kakaoRest,'선택 사항','대중교통·도보는 카카오맵, 자동차는 카카오모빌리티로 계산 · 없으면 무료 경로')}
   <button type="button" class="btn gray sm" id="ckb" style="width:100%;margin-bottom:18px">${ic('info')}AI 연결 점검 (키·마이크·소리)</button>
-  ${k('k6','Gemini API 키 (유튜브 영상 AI 분석·캡처 읽기)',SET.gemini||'','AIza로 시작 · 무료 등급 가능','aistudio.google.com에서 발급 · 유튜브 영상 요약·메뉴·가격 정리')}
-  ${k('k5','Claude API 키 (AI 코스 추천 · 유튜브·블로그 검색)',SET.claude||'','sk-ant-로 시작 · 선택 사항','console.anthropic.com에서 발급 · 사용한 만큼 유료(1회 수백 원 수준)')}
+  ${k('k6','Gemini API 키 (AI 비서·사진 읽기·음성·유튜브 · 무료)',SET.gemini||'','AQ. 또는 AIza로 시작','aistudio.google.com/apikey 에서 발급 · 이 키 하나로 모든 AI 기능 사용 가능')}
+  ${k('k5','Claude API 키 (선택 · 유료)',SET.claude||'','sk-ant-로 시작 · 없어도 됩니다','platform.claude.com에서 발급 · 선불 충전 후 사용한 만큼 차감(1회 약 10~70원)')}
+  <div class="f"><span class="lb">두 키를 모두 넣었을 때 먼저 쓸 AI</span>${segHtml('aipref',[['gemini','Gemini 먼저 (무료)'],['claude','Claude 먼저 (유료)']],SET.aiPref||'gemini')}<div class="hint">먼저 쓰는 AI가 안 되면(무료 한도 초과·충전금 소진 등) 다른 AI로 자동으로 넘어갑니다. 키가 하나뿐이면 그 AI만 씁니다.</div></div>
   ${k('k3','Google 지도 API 키 (해외 지도·검색·경로)',SET.google,'AIza로 시작','Maps JavaScript · Places(New) · Routes API 사용 설정 필요')}
   <div class="f"><span class="lb">항공편 조회 키 발급처 (AeroDataBox)</span>${segHtml('fprov',[['rapid','RapidAPI'],['market','API.market']],SET.fprov||'rapid')}</div>${k('k4','항공편 조회 키',SET.rapid,'선택 사항','편명으로 공항·시각 자동 입력 · 무료 요금제는 사용량 제한')}
   <div class="f"><span class="lb">환율</span><div class="box" style="margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${SET.ratesAt?`최근 갱신 ${new Date(SET.ratesAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}<br>${rateTxt('JPY',rateOf('JPY'))} · ${rateTxt('USD',rateOf('USD'))}`:'아직 불러오지 않았습니다 (기본값 사용 중)'}</span><button class="btn gray sm" id="rt">갱신</button></div></div>
@@ -1096,7 +1097,7 @@ function openSettings(){const k=(id,label,val,ph,help)=>`<div class="f"><label f
   <div class="f"><span class="lb">백업·복원</span><div class="dz"><button class="btn gray sm" id="bx">${ic('down')}백업 파일 저장</button><button class="btn gray sm" id="bc">${ic('copy')}백업 복사</button><label class="btn gray sm" for="bi" style="cursor:pointer">${ic('up')}백업 불러오기</label><input type="file" id="bi" accept=".json,application/json" hidden></div><div class="hint">자료는 이 휴대폰의 앱 안에 저장됩니다. 휴대폰 교체·앱 삭제 전에는 꼭 백업 파일을 저장해 두세요.</div></div>
   <div class="hint" style="text-align:center;margin-top:8px">여행노트 ${VER}</div>
  </div><div class="sh-f"><button class="btn" id="ok">저장</button></div>`,{cls:'tall'});
- bindSeg(w);$('#ok',w).addEventListener('click',()=>{const kv=id=>$(id,w).value.replace(/\s+/g,'');const n={kakaoJs:kv('#k1'),kakaoRest:kv('#k2'),google:kv('#k3'),rapid:kv('#k4'),claude:kv('#k5'),gemini:kv('#k6'),fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});if(n.gemini!==SET.gemini)SET.gemModel='';Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
+ bindSeg(w);$('#ok',w).addEventListener('click',()=>{const kv=id=>$(id,w).value.replace(/\s+/g,'');const n={kakaoJs:kv('#k1'),kakaoRest:kv('#k2'),google:kv('#k3'),rapid:kv('#k4'),claude:kv('#k5'),gemini:kv('#k6'),aiPref:segVal(w,'aipref')||'gemini',fprov:segVal(w,'fprov')||'rapid'};if(n.kakaoRest!==SET.kakaoRest||n.google!==SET.google)DB.trips.forEach(t=>t.legs={});if(n.gemini!==SET.gemini)SET.gemModel='';Object.assign(SET,n);KFAIL=false;GFAIL=false;saveSet();save();closeSheet(w);toast('설정을 저장했습니다');if(n.kakaoJs||n.google)setTimeout(()=>location.reload(),600);else render()});
  $('#ckb',w).addEventListener('click',()=>{$('#ok',w).click();setTimeout(aiCheck,700)});
  $('#qrr',w).addEventListener('click',()=>{closeSheet(w);setTimeout(qrRecv,250)});$('#qra',w).addEventListener('click',()=>{if(!DB.trips.length)return toast('보낼 여행이 없습니다');closeSheet(w);setTimeout(()=>qrSend(DB.trips,`여행 ${DB.trips.length}개`),250)});
  $('#rt',w).addEventListener('click',async()=>{await fetchRates(true);closeSheet(w);setTimeout(openSettings,300)});
@@ -1179,7 +1180,7 @@ function bindRec(el,R){const t=trip();$$('img[data-pn]',R).forEach(im=>{im.addEv
   const ri=e.target.closest('[data-ri]');if(ri){const p=REC.list.find(x=>(x.pid||x.name)===ri.dataset.ri);if(p)recDetail(p);return}
   const g=e.target.closest('[data-rgo]');if(g){const a=saveArea();if(!a)return toast('추천받을 지역을 입력해 주세요');REC.courses=[];REC.note='';
    if(g.dataset.rgo==='auto'){if(!recKey())return toast('자동 코스는 설정에서 Google 지도 키가 필요합니다');REC.busy='명소·맛집·카페를 모아 동선을 짜는 중…';renderRec(el);try{REC.courses=await autoCourses(t,a)}catch(err){REC.note='코스를 만들지 못했습니다: '+err.message}}
-   else{if(!SET.claude)return toast('AI 코스는 설정에서 Claude API 키가 필요합니다');REC.busy='유튜브·블로그 여행 정보를 찾아 코스를 짜는 중… (1~2분)';renderRec(el);try{REC.courses=await aiCourses(t,a)}catch(err){REC.note='AI 추천에 실패했습니다: '+err.message}}
+   else{if(!hasAI())return toast('AI 코스는 설정에서 Gemini 또는 Claude 키가 필요합니다');REC.busy='유튜브·블로그 여행 정보를 찾아 코스를 짜는 중… (1~2분)';renderRec(el);try{REC.courses=await aiCourses(t,a)}catch(err){REC.note='AI 추천에 실패했습니다: '+err.message}}
    REC.busy='';if(cur.tab==='rec')renderRec(el);return}
   const im=e.target.closest('[data-cimp]');if(im){e.preventDefault();importCourse(el,+im.dataset.cimp,im.dataset.all==='1');return}
   if(e.target.id==='radd'){const d=+$('#rday',el).value;const ps=REC.list.filter(p=>REC.sel.has(p.pid||p.name));addPlacesTo(t,d,ps);save();toast(`Day ${d+1}에 ${ps.length}곳을 담았습니다`);REC.sel.clear();renderRec(el)}});
@@ -1243,10 +1244,12 @@ async function aiCourses(t,area){const D=nDays(t);const stay=t.stays.map(s=>s.na
 - 실제 존재하는 장소명만 쓰고, query에는 지도에서 찾을 수 있게 "지역 + 정확한 상호/명소명"을 적는다.
 - 응답은 설명 없이 아래 JSON 하나만 출력한다.
 {"courses":[{"title":"코스 이름","summary":"한 줄 소개와 추천 출처 요약","days":[{"title":"그날 주제","items":[{"name":"장소명","cat":"관광|맛집|카페|쇼핑|체험","time":"10:00","stay":90,"note":"추천 이유 한 줄","query":"검색어"}]}]}]}`;
- let content=[];const msgs=[{role:'user',content:prompt}];
+ let content=[],text='',lastErr=null;const eng=aiOrder();if(!eng.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');
+ for(const E of eng){try{if(E==='claude'){content=[];const msgs=[{role:'user',content:prompt}];
  for(let k=0;k<3;k++){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:8000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:8,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}],messages:k?[msgs[0],{role:'assistant',content}]:msgs})}),180000);
   const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}
- const text=content.filter(c=>c.type==='text').map(c=>c.text).join('');const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('응답을 해석하지 못했습니다');
+  text=content.filter(c=>c.type==='text').map(c=>c.text).join('')}else{text=await gemChat('너는 여행 코스 플래너다. 설명 없이 JSON 하나만 출력한다.',[{role:'user',parts:[{text:prompt}]}],true)}if(text.indexOf('{')>=0)break}catch(e){lastErr=e;text=''}}
+ if(!text&&lastErr)throw lastErr;const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('응답을 해석하지 못했습니다');
  let J;try{J=JSON.parse(text.slice(a,b+1))}catch(e){throw new Error('응답 형식 오류 — 다시 시도해 주세요')}
  const src=[],seen=new Set();content.forEach(c=>{if(c.type==='web_search_tool_result'&&Array.isArray(c.content))c.content.forEach(x=>{if(x.url&&!seen.has(x.url)){seen.add(x.url);src.push({title:x.title,url:x.url})}})});
  return(J.courses||[]).slice(0,3).map(c=>({src:'ai',title:String(c.title||'추천 코스'),summary:String(c.summary||''),sources:src.slice(0,10),days:(c.days||[]).map(d=>({title:String(d.title||''),items:(d.items||[]).map(i=>({name:String(i.name||''),icat:CATS.includes(i.cat)?i.cat:guessCat(i.cat),time:/^\d{1,2}:\d{2}$/.test(i.time||'')?String(i.time).padStart(5,'0'):'',stay:+i.stay||60,memo:String(i.note||''),query:String(i.query||''),lat:null,lng:null})).filter(i=>i.name)}))}))}
@@ -1330,7 +1333,7 @@ function bindScan(w,v,kind,onData,thumbSel){const t=trip(),cur=t&&t.cur||'KRW';
    try{const b=await shrink(f),k='i'+uid();await IDB.put(k,b);v.imgs=[...(v.imgs||[]),k];w.dispatchEvent(new Event('imgs'));
     if(!hasAI()){st&&(st.innerHTML='사진을 첨부했습니다. 설정에 Claude 또는 Gemini 키를 넣으면 내용을 자동으로 채웁니다.');return}
     st&&(st.innerHTML='<span style="color:var(--pri);font-weight:700">AI가 사진을 읽는 중…</span>');const J=parseJ(await aiVision(b,SCANP[kind](cur)));onData(J);st&&(st.innerHTML='<span style="color:var(--green);font-weight:700">사진 내용을 채웠습니다. 확인 후 저장하세요.</span>')}
-   catch(e){st&&(st.innerHTML=`<span style="color:var(--red)">${esc(aiErr(e,SET.claude?'Claude':'Gemini'))}</span>`)}},{once:true});inp.click()};
+   catch(e){st&&(st.innerHTML=`<span style="color:var(--red)">${esc(aiErr(e,aiName()))}</span>`)}},{once:true});inp.click()};
  w.addEventListener('click',e=>{const b=e.target.closest('[data-scan]');if(b)run(b.dataset.scan==='cam')});
  if(thumbSel){const TH=$(thumbSel,w),urls=[];const draw=async()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls.length=0;const h=[];for(const k of(v.imgs||[])){const b=await IDB.get(k).catch(()=>null);if(!b)continue;const u=URL.createObjectURL(b);urls.push(u);h.push(`<button type="button" class="th" data-k="${k}"><img src="${u}" alt="첨부"></button>`)}TH.innerHTML=h.join('')};draw();w.addEventListener('imgs',draw);
   TH.addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;viewImg(b.dataset.k,{del:()=>{v.imgs=v.imgs.filter(x=>x!==b.dataset.k);draw()},ocr:txt=>{const m=$('#eme',w);if(m)m.value=(m.value?m.value+' / ':'')+txt.replace(/\n+/g,' ').slice(0,200)}})})}}
@@ -1354,9 +1357,10 @@ async function viewImg(k,cb){const b=await IDB.get(k);if(!b)return toast('사진
  $('#iocr',w).addEventListener('click',async()=>{const btn=$('#iocr',w);btn.disabled=true;btn.textContent='읽는 중… (최대 1분)';try{const txt=await ocrImage(b);if(!txt.trim())throw new Error('읽을 글자가 없습니다');cb.ocr(txt);closeSheet(w);toast('메모에 정리했습니다 · 저장을 눌러 확정하세요')}catch(e){btn.disabled=false;btn.innerHTML=ic('note')+'글자 읽어 정리';$('#oh',w).textContent='읽지 못했습니다: '+e.message}})}
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 async function ocrImage(blob){
- if(SET.claude){const data=await b64(blob);const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}]}]})}),90000);
-  const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim()}
- if(SET.gemini){const data=await b64(blob);return(await gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}])).trim()}
+ const _c=async()=>{const data=await b64(blob);const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}]}]})}),90000);
+  const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim()};
+ const _g=async()=>{const data=await b64(blob);return(await gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}])).trim()};
+ if(hasAI())return aiTry({claude:_c,gemini:_g});
  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
  const t=trip(),lang=t&&t.region!=='domestic'?({JP:'kor+eng+jpn',CN:'kor+eng+chi_sim',TW:'kor+eng+chi_tra',HK:'kor+eng+chi_tra',MO:'kor+eng+chi_tra',TH:'kor+eng+tha',VN:'kor+eng+vie'}[t.country]||'kor+eng'):'kor+eng';
  const res=await Tesseract.recognize(blob,lang);return '▣ 사진 글자\n'+String(res.data.text||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
@@ -1402,8 +1406,11 @@ async function gemCall(parts,json){const model=await gemModel();const r=await ti
  const j=await r.json();if(j.error){if(/not found|not supported/i.test(j.error.message||'')){SET.gemModel='';saveSet()}throw new Error(j.error.message||'Gemini 오류')}return((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('')}
 async function claudeCall(content,max=2500){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:max,messages:[{role:'user',content}]})}),120000);const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
 const hasAI=()=>!!(SET.gemini||SET.claude);
-async function aiText(prompt){if(SET.gemini)return gemCall([{text:prompt}]);if(SET.claude)return claudeCall([{type:'text',text:prompt}]);throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요')}
-async function aiVision(blob,prompt){const data=await b64(blob);if(SET.claude)return claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]);if(SET.gemini)return gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:prompt}]);throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요')}
+const aiOrder=()=>(SET.aiPref==='claude'?['claude','gemini']:['gemini','claude']).filter(x=>SET[x]);
+const aiName=()=>aiOrder()[0]==='claude'?'Claude':'Gemini';
+async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');let er;for(const e of o){try{return await fns[e]()}catch(x){er=x;console.warn('AI 실패 → 다음 AI로',e,x)}}throw er}
+async function aiText(prompt){return aiTry({gemini:()=>gemCall([{text:prompt}]),claude:()=>claudeCall([{type:'text',text:prompt}])})}
+async function aiVision(blob,prompt){const data=await b64(blob);return aiTry({claude:()=>claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]),gemini:()=>gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:prompt}])})}
 const VJSON=`{"title":"영상 제목","summary":"2~3문장 요약","points":["특이사항·꿀팁(웨이팅, 영업시간, 휴무, 예약, 주차, 결제수단, 위치 찾기, 주의점 등)"],"items":[{"time":"mm:ss","name":"메뉴·상품·입장권 이름","kind":"음식|상품|입장료|기타","price":숫자 또는 null,"currency":"KRW|JPY|USD 등","note":"맛·특징 한 줄"}],"places":["영상에 나온 가게·장소 이름"]}`;
 async function analyzeYT(L,t){const cur0=t&&t.region!=='domestic'?t.cur:'KRW';
  const txt=await gemCall([{file_data:{file_uri:`https://www.youtube.com/watch?v=${L.vid}`}},{text:`너는 한국인 여행자를 위한 여행 노트 정리 도우미다. 이 영상을 보고 여행에 필요한 정보만 한국어로 정리해라.
@@ -1516,11 +1523,11 @@ function mdLite(s){let h=esc(s);h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replac
 async function chatSend(t,c,text,imgKey){const extra={item:c.itemId?t.items.find(i=>i.id===c.itemId):null};
  if(CHAT.loc){const p=await getPos(8000);if(p){extra.pos=p;let best=null,bd=1e9;t.items.forEach(i=>{if(has(i)){const d=hav([p.lat,p.lng],[i.lat,i.lng]);if(d<bd){bd=d;best=i}}});if(best&&bd<3000)extra.near=`${best.name} (${fDist(bd)})`}}
  const hist=c.msgs.slice(-20);const sys=SYS(t,extra);let out='';
- if(SET.claude){const msgs=[];for(const m of hist){const role=m.r==='user'?'user':'assistant';const content=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}})}content.push({type:'text',text:m.x||'(사진)'});if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content.push(...content);else msgs.push({role,content})}
-  out=await claudeMsgs(sys,msgs,chatMode()==='voice'?700:2500,CHAT.web)}
- else if(SET.gemini){const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
-  out=await gemChat(sys,contents,CHAT.web)}
- else throw new Error('설정에서 Claude 또는 Gemini API 키를 넣어 주세요');
+ const _c=async()=>{const msgs=[];for(const m of hist){const role=m.r==='user'?'user':'assistant';const content=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}})}content.push({type:'text',text:m.x||'(사진)'});if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content.push(...content);else msgs.push({role,content})}
+  return claudeMsgs(sys,msgs,chatMode()==='voice'?700:2500,CHAT.web)};
+ const _g=async()=>{const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
+  return gemChat(sys,contents,CHAT.web)};
+ out=await aiTry({claude:_c,gemini:_g});
  return out.trim()||'답을 받지 못했습니다. 다시 시도해 주세요.'}
 const QUICK=['오늘 일정 정리해 줘','지금 근처 맛집 추천해 줘','비 오면 대신 갈 곳은?','이 메뉴판 번역해 줘','남은 일정 동선 점검해 줘','현지에서 조심할 점은?'];
 function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats.find(x=>x.id===CHAT.id):null;if(CHAT.id&&!c)CHAT.id=null;
@@ -1542,7 +1549,7 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
 function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.kb=!!CHAT.draft;CHAT.pendImg=null;save();return c}
 async function chatGo(){const t=trip(),c=t.chats.find(x=>x.id===CHAT.id);const x=($('#cx')?.value||CHAT.draft).trim();if(!x&&!CHAT.pendImg)return;if(!hasAI())return toast('설정에서 Claude 또는 Gemini 키를 넣어 주세요');
  c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();rerenderAI();
- try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now()});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ '+aiErr(e,SET.claude?'Claude':'Gemini')+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
+ try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now()});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
 const rerenderAI=()=>{if(cur.tab==='ai'&&trip())renderAI($('#tmain'))};
 
 /* ---------- 음성 질문·읽어 주기 ---------- */
