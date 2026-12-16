@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v2.8</title>
+<title>여행노트 v2.9</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -419,7 +419,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v2.8';
+const VER='v2.9';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1414,7 +1414,8 @@ async function claudeCall(content,max=2500){const r=await timeout(fetch('https:/
 const hasAI=()=>!!(SET.gemini||SET.claude);
 const aiOrder=()=>(SET.aiPref==='claude'?['claude','gemini']:['gemini','claude']).filter(x=>SET[x]);
 const aiName=()=>aiOrder()[0]==='claude'?'Claude':'Gemini';
-const AI_LAST={};async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');let er;for(const e of o){const t0=Date.now();try{const v=await fns[e]();AI_LAST.name=e==='claude'?'Claude':'Gemini';AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];return v}catch(x){er=x;console.warn('AI 실패 → 다음 AI로',e,x)}}throw er}
+const AI_LAST={};async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');const ers=[];for(const e of o){const t0=Date.now();try{const v=await fns[e]();AI_LAST.name=e==='claude'?'Claude':'Gemini';AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];return v}catch(x){ers.push([e==='claude'?'Claude':'Gemini',x]);console.warn('AI 실패 → 다음 AI로',e,x)}}
+ const lines=ers.map(([n,x],i)=>`${ers.length>1?(i+1)+'. ':''}${n}: ${aiErr(x,n)}`);if(!SET.gemini)lines.push('※ Gemini 키가 없어 무료 AI로 바꿀 수 없습니다. 설정에서 Gemini 키를 넣어 주세요.');else if(!SET.claude&&ers.length===1){}const E=new Error(lines.join('\n'));E.multi=true;throw E}
 async function aiText(prompt){return aiTry({gemini:()=>gemCall([{text:prompt}]),claude:()=>claudeCall([{type:'text',text:prompt}])})}
 async function aiVision(blob,prompt){const data=await b64(blob);return aiTry({claude:()=>claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]),gemini:()=>gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:prompt}])})}
 const VJSON=`{"title":"영상 제목","summary":"2~3문장 요약","points":["특이사항·꿀팁(웨이팅, 영업시간, 휴무, 예약, 주차, 결제수단, 위치 찾기, 주의점 등)"],"items":[{"time":"mm:ss","name":"메뉴·상품·입장권 이름","kind":"음식|상품|입장료|기타","price":숫자 또는 null,"currency":"KRW|JPY|USD 등","note":"맛·특징 한 줄"}],"places":["영상에 나온 가게·장소 이름"]}`;
@@ -1625,11 +1626,11 @@ async function importData(j,src){const ts=(j.trips||[]).filter(x=>x&&x.id&&x.sta
  cur.tripId=ts.length===1?ts[0].id:null;cur.tab='plan';cur.day=0;MAP.ready=false;render();toast(`${src}로 ${ts.length}개 여행을 불러왔습니다`)}
 
 /* ---------- AI 호출 공통 (오류 안내·자동 재시도) ---------- */
-function aiErr(e,who){const m=String(e&&e.message||e);
+function aiErr(e,who){if(e&&e.multi)return e.message;const m=String(e&&e.message||e);
  if(/abort/i.test(m))return `${who} 응답이 너무 오래 걸려 중단했습니다. 다시 시도해 주세요`;
  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '인터넷 연결이 안 되거나 접속이 막혀 있습니다 (와이파이·데이터 확인)';
  if(/x-api-key|authentication|invalid.*key|API key not valid|API_KEY_INVALID|401/i.test(m))return `${who} 키가 올바르지 않습니다. 설정에서 키 전체를 다시 붙여넣어 주세요`;
- if(/credit balance|billing|purchase credits/i.test(m))return 'Claude 충전 잔액(크레딧)이 없습니다. platform.claude.com → 결제(Billing)에서 충전해 주세요';
+ if(/credit balance|billing|purchase credits/i.test(m))return 'Claude 충전 잔액이 없습니다 (충전하지 않으려면 설정에서 Claude 키 칸을 비우고 저장)';
  if(/quota|RESOURCE_EXHAUSTED|rate limit|429/i.test(m))return `${who} 사용 한도를 넘었습니다. 1~2분 뒤 다시 시도해 주세요`;
  return `${who} 오류: ${m}`}
 async function postJSON(url,headers,body,ms=90000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({error:{message:'HTTP '+r.status}}));if(j.error)throw new Error((j.error.message||j.error.type||'오류')+(r.status?` (${r.status})`:''));return j}finally{clearTimeout(tm)}}
