@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v3.2</title>
+<title>여행노트 v3.3</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -212,6 +212,8 @@ button.dempty b{display:block;color:var(--ink);font-size:15px}button.dempty smal
 .updbar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#191F28;color:#fff;border-radius:16px;padding:12px 12px 12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14.5px}.updbar .btn{flex:none;height:38px}
 .recbar span#recm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv{flex:none;width:72px;height:8px;border-radius:4px;background:color-mix(in srgb,#F04452 18%,transparent);overflow:hidden}.lv s{display:block;height:100%;width:4%;background:#F7A1A8;border-radius:4px;transition:width .1s}.lv s.hot{background:#F04452}
 .live{font-size:16px;font-weight:600;line-height:1.45;padding:10px 12px;margin-bottom:8px;border-radius:12px;background:var(--card);border:1.5px dashed var(--pri);color:var(--text);min-height:44px}
+.mg .bb.typing{width:fit-content;max-width:90px}
+.aist{display:flex;align-items:center;gap:8px;margin-top:6px;padding:0 4px;font-size:12.5px;color:var(--sub)}.aist span{flex:1;min-width:0}.aist b{font-weight:700;color:var(--pri);font-variant-numeric:tabular-nums}.aist button{flex:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:12.5px;font-weight:600}
 .mg small.by{display:block;font-size:11.5px;color:var(--mute);margin-top:3px;padding:0 4px}.mg.user small.by{text-align:right}
 .crow2.c4{grid-template-columns:44px minmax(0,1fr) 44px 44px}
 #kbrow{margin-top:8px}
@@ -420,7 +422,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v3.2';
+const VER='v3.3';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1414,7 +1416,7 @@ function parseJ(txt){const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a
 const GEMBASE='https://generativelanguage.googleapis.com/v1beta/models';let GEML=null,GEM_USED='';
 async function gemList(){if(GEML)return GEML;try{const r=await fetch(GEMBASE+'?pageSize=200',{headers:{'x-goog-api-key':SET.gemini}});const j=await r.json();if(j.error)throw new Error(j.error.message);GEML=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))}catch(e){GEML=[]}return GEML}
 async function gemCands(lite){const L=await gemList(),v=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[])[1]||0);const fl=L.filter(n=>/^gemini-[\d.]+-flash$/.test(n)).sort((a,b)=>v(b)-v(a)),lt=L.filter(n=>/^gemini-[\d.]+-flash-lite$/.test(n)).sort((a,b)=>v(b)-v(a));
- let c=[...new Set([...(lite?[...lt,...fl]:[...fl,...lt]),'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'])];const bad=SET.gemBad||{},now=Date.now();let good=c.filter(m=>!(bad[m]&&now-bad[m]<864e5));const pref=lite?SET.gemLite:SET.gemModel;if(pref&&good.includes(pref)){good=good.filter(m=>m!==pref);good.unshift(pref)}return good.length?good:c}
+ let c=[...new Set([...(lite?[...lt,...fl]:[...fl,...lt]),'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'])];const bad=SET.gemBad||{},now=Date.now();let good=c.filter(m=>!(bad[m]&&now-bad[m]<864e5));const pref=lite?SET.gemLite:SET.gemModel;if(pref&&good.includes(pref)){good=good.filter(m=>m!==pref);good.unshift(pref)}return good.slice(0,3)}
 async function gemModel(){return(await gemCands(false))[0]}async function gemLite(){return(await gemCands(true))[0]}
 async function gemGen({parts,contents,sys,web,fast,lite,json,temp=.4,ms=90000,strict}){let last=null,webFail=0;const tried=[];if(web&&strict&&SET.gemNoWebAll&&Date.now()-SET.gemNoWebAll<864e5){const E=new Error('Gemini 무료 등급으로는 웹 검색이 안 됩니다 → Claude(유료)로 검색합니다');E.webNeed=true;throw E}
  for(const model of await gemCands(lite)){const nw=SET.gemNoWeb||{},noW=nw[model]&&Date.now()-nw[model]<864e5;if(web&&strict&&noW){webFail++;continue}let useWeb=!!web&&!noW;
@@ -1429,7 +1431,7 @@ async function gemGen({parts,contents,sys,web,fast,lite,json,temp=.4,ms=90000,st
     if(/not found|not supported|billing|FAILED_PRECONDITION|limit: 0|free tier|paid|PERMISSION_DENIED|\(403\)|\(404\)|\(400\)/i.test(m)){SET.gemBad=SET.gemBad||{};SET.gemBad[model]=Date.now();saveSet();tried.push(model);break}
     throw e}}}
  if(web&&strict&&webFail){const E=new Error('Gemini 무료 등급으로는 웹 검색이 안 됩니다 → Claude(유료)로 검색합니다');E.webNeed=true;throw E}
- if(last&&tried.length){last.message=`${last.message} [시도한 모델: ${tried.join(', ')}]`}throw last||new Error('사용할 수 있는 Gemini 모델이 없습니다')}
+ if(last&&tried.length){last.message=`${last.message} [시도한 모델: ${tried.join(', ')}]`}throw last||new Error('Gemini 무료 모델이 모두 거절된 상태입니다(하루 동안 기억). 설정에서 Gemini 키를 다시 저장하면 초기화됩니다')}
 async function gemFast(parts){return gemGen({parts,lite:true,fast:true,temp:0,ms:60000})}
 async function gemCall(parts,json){return gemGen({parts,json,temp:.3,ms:240000})}
 async function claudeCall(content,max=2500){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:max,messages:[{role:'user',content}]})}),120000);const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
@@ -1437,8 +1439,18 @@ const hasAI=()=>!!(SET.gemini||SET.claude);
 const aiOrder=()=>(SET.aiPref==='claude'?['claude','gemini']:['gemini','claude']).filter(x=>SET[x]);
 const aiName=()=>aiOrder()[0]==='claude'?'Claude':'Gemini';
 const webStrict=()=>!!SET.claude&&(SET.aiPref||'smart')==='smart';
-const AI_LAST={};async function aiTry(fns){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');const ers=[];for(const e of o){const t0=Date.now();try{const v=await fns[e]();AI_LAST.name=e==='claude'?'Claude':'Gemini'+(GEM_USED?` (${GEM_USED})`:'');AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];AI_LAST.why=ers.some(([,y])=>y&&y.webNeed)?'웹 검색':'';return v}catch(x){ers.push([e==='claude'?'Claude':'Gemini',x]);console.warn('AI 실패 → 다음 AI로',e,x)}}
- const lines=ers.map(([n,x],i)=>`${ers.length>1?(i+1)+'. ':''}${n}: ${aiErr(x,n)}`);if(!SET.gemini)lines.push('※ Gemini 키가 없어 무료 AI로 바꿀 수 없습니다. 설정에서 Gemini 키를 넣어 주세요.');else if(!SET.claude&&ers.length===1){}const E=new Error(lines.join('\n'));E.multi=true;throw E}
+const AI_LAST={},AISTAT={msg:'',t0:0,cancel:null,iv:null};
+function aiStat(m){AISTAT.msg=m;AISTAT.t1=Date.now();const e=$('#aist');if(e)e.textContent=m}
+const whyShort=x=>{const m=String(x&&x.message||'');return x&&x.slow?'응답 지연':x&&x.webNeed?'웹 검색 불가':/billing|FAILED_PRECONDITION|free tier|limit: 0|paid|거절/i.test(m)?'무료 불가':/quota|RESOURCE_EXHAUSTED|429/i.test(m)?'사용 한도':/Failed to fetch|Load failed|NetworkError/i.test(m)?'연결 실패':/key|401|403/i.test(m)?'키 문제':'오류'};
+async function aiTry(fns,opt={}){const o=aiOrder().filter(x=>fns[x]);if(!o.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');const ers=[];
+ for(const e of o){const n=e==='claude'?'Claude':'Gemini',t0=Date.now(),last=e===o[o.length-1];
+  if(opt.status)aiStat(ers.length?`${ers[ers.length-1][0]} ${whyShort(ers[ers.length-1][1])} → ${n}${opt.web&&e==='claude'?'가 웹 검색 중':'가 답을 찾는 중'}`:`${n}${opt.web?'가 웹 검색 중':'가 답을 찾는 중'}`);
+  const budget=opt.budget&&!last?opt.budget(e):0;
+  try{const ps=[fns[e]()];if(budget)ps.push(new Promise((_,rj)=>setTimeout(()=>{const E=new Error(`${n} 응답이 ${Math.round(budget/1000)}초 넘게 없어 다음 AI로 넘겼습니다`);E.slow=true;rj(E)},budget)));if(opt.status)ps.push(new Promise((_,rj)=>{AISTAT.cancel=()=>{const E=new Error('기다리기를 그만두었습니다');E.cancel=true;rj(E)}}));
+   const v=await Promise.race(ps);AISTAT.cancel=null;
+   AI_LAST.name=e==='claude'?'Claude':'Gemini'+(GEM_USED?` (${GEM_USED})`:'');AI_LAST.sec=(Date.now()-t0)/1000;AI_LAST.fb=e!==o[0];AI_LAST.why=ers.some(([,y])=>y&&y.webNeed)?'웹 검색':'';AI_LAST.fbWhy=ers.length?`${ers[0][0]} ${whyShort(ers[0][1])}`:'';return v}
+  catch(x){AISTAT.cancel=null;if(x&&x.cancel)throw x;if(x&&x.slow&&e==='gemini'){SET.gemSlowAt=Date.now();saveSet()}ers.push([n,x]);console.warn('AI 실패 → 다음 AI로',e,x)}}
+ const lines=ers.map(([n,x],i)=>`${ers.length>1?(i+1)+'. ':''}${n}: ${aiErr(x,n)}`);if(!SET.gemini)lines.push('※ Gemini 키가 없어 무료 AI로 바꿀 수 없습니다. 설정에서 Gemini 키를 넣어 주세요.');const E=new Error(lines.join('\n'));E.multi=true;throw E}
 async function aiText(prompt){return aiTry({gemini:()=>gemCall([{text:prompt}]),claude:()=>claudeCall([{type:'text',text:prompt}])})}
 async function aiVision(blob,prompt){const data=await b64(blob);return aiTry({claude:()=>claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:prompt}]),gemini:()=>gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:prompt}])})}
 const VJSON=`{"title":"영상 제목","summary":"2~3문장 요약","points":["특이사항·꿀팁(웨이팅, 영업시간, 휴무, 예약, 주차, 결제수단, 위치 찾기, 주의점 등)"],"items":[{"time":"mm:ss","name":"메뉴·상품·입장권 이름","kind":"음식|상품|입장료|기타","price":숫자 또는 null,"currency":"KRW|JPY|USD 등","note":"맛·특징 한 줄"}],"places":["영상에 나온 가게·장소 이름"]}`;
@@ -1557,7 +1569,7 @@ async function chatSend(t,c,text,imgKey){const extra={item:c.itemId?t.items.find
   return claudeMsgs(sys,msgs,chatMode()==='voice'?700:2500,CHAT.web)};
  const _g=async()=>{const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
   return gemChat(sys,contents,CHAT.web,chatMode()==='voice',webStrict())};
- out=await aiTry({claude:_c,gemini:_g});
+ out=await aiTry({claude:_c,gemini:_g},{status:true,web:CHAT.web,budget:e=>e==='gemini'?(SET.gemSlowAt&&Date.now()-SET.gemSlowAt<6e5?12000:CHAT.web?35000:25000):0});
  return out.trim()||'답을 받지 못했습니다. 다시 시도해 주세요.'}
 const QUICK=['오늘 일정 정리해 줘','지금 근처 맛집 추천해 줘','비 오면 대신 갈 곳은?','이 메뉴판 번역해 줘','남은 일정 동선 점검해 줘','현지에서 조심할 점은?'];
 function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats.find(x=>x.id===CHAT.id):null;if(CHAT.id&&!c)CHAT.id=null;
@@ -1568,7 +1580,7 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
   ${t.chats.length?`<div class="grp">이전 대화 ${t.chats.length}개 · 눌러서 이어 하기</div>${[...t.chats].sort((a,b)=>b.at-a.at).map(x=>{const last=x.msgs[x.msgs.length-1];return `<button class="chr" data-a="chatopen" data-id="${x.id}"><span class="chi">${ic('note')}</span><span><b>${esc(x.title)}</b><small>${esc(last?(last.r==='ai'?'AI: ':'')+String(last.x||'(사진)').replace(/[*#]/g,'').replace(/\n/g,' ').slice(0,60):'')}</small></span><span class="cht">${new Date(x.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})}</span></button>`}).join('')}`:''}</div>`;return}
  el.innerHTML=`<div class="chat"><div class="cbar"><button class="ib" data-a="chatlist" aria-label="대화 목록">${ic('back')}</button><b>${esc(c.title)}</b><button class="ib" data-a="chatdel" aria-label="대화 삭제">${ic('trash')}</button></div>
   <div class="cmode">${segHtml('cmode',[['voice','음성 비서 · 짧게 말로'],['text','자세히 · 글로 풀어서']],chatMode())}</div>
-  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">${chatMode()==='voice'?'아래 <b>마이크</b>를 누르고 말씀하세요.<br>답을 소리로 읽어 드립니다.':'무엇이든 물어보세요.'}<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map((m,mi)=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}${m.r==='ai'&&m.x&&!m.err?`<button class="spk" data-a="speak" data-i="${mi}" aria-label="소리로 듣기">${ic('play')}듣기</button>`:''}${m.by||m.vh?`<small class="by">${esc(m.by||('🎤 '+m.vh))}</small>`:''}</div>`).join('')}${CHAT.busy?'<div class="mg ai"><div class="bb typing"><i></i><i></i><i></i></div></div>':''}</div>
+  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">${chatMode()==='voice'?'아래 <b>마이크</b>를 누르고 말씀하세요.<br>답을 소리로 읽어 드립니다.':'무엇이든 물어보세요.'}<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map((m,mi)=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}${m.r==='ai'&&m.x&&!m.err?`<button class="spk" data-a="speak" data-i="${mi}" aria-label="소리로 듣기">${ic('play')}듣기</button>`:''}${m.by||m.vh?`<small class="by">${esc(m.by||('🎤 '+m.vh))}</small>`:''}</div>`).join('')}${CHAT.busy?`<div class="mg ai"><div class="bb typing"><i></i><i></i><i></i></div><div class="aist"><span id="aist">${esc(AISTAT.msg)}</span><b id="aisec">${((Date.now()-AISTAT.t0)/1000).toFixed(0)}초</b><button type="button" data-a="aistop">그만 기다리기</button></div></div>`:''}</div>
   <div class="cin"><div id="recbar" class="recbar" hidden><i></i><b id="rect">0:00</b><span id="recm">듣는 중</span><em class="lv"><s id="lvb"></s></em></div><div id="live" class="live" hidden></div><div id="mst" class="recbar wait" hidden>음성을 글자로 바꾸는 중…</div>
    <div class="ctg"><button class="tgl ${CHAT.web?'on':''}" data-a="chatweb">${ic('search')}웹 검색</button><button class="tgl ${CHAT.loc?'on':''}" data-a="chatloc">${ic('pin')}현재 위치</button>${CHAT.pendImg?`<span class="pimg"><img data-ph="${CHAT.pendImg}" alt=""><button data-a="chatimgx" aria-label="사진 빼기">${ic('x')}</button></span>`:''}</div>
    ${chatMode()==='voice'?`<div class="vrow"><button class="ib cam" data-a="chatimg" aria-label="사진 첨부">${ic('img')}</button><button class="micb big" data-a="mic" ${CHAT.busy?'disabled':''}>${ic('mic')}<span>${CHAT.busy?'답을 만드는 중…':'눌러서 말하기'}</span></button><button class="ib cam" data-a="kbd" aria-label="글자로 입력">${ic('edit')}</button></div><div class="crow2" id="kbrow" ${CHAT.kb?'':'hidden'}><span></span><textarea id="cx" rows="1" placeholder="글자로 입력">${esc(CHAT.draft)}</textarea><button class="send" data-a="chatsend" aria-label="보내기" ${CHAT.busy?'disabled':''}>${ic('up')}</button></div>`
@@ -1578,8 +1590,8 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
  fillThumbs(el);const M=$('#msgs',el);M.scrollTop=M.scrollHeight;const X=$('#cx',el);const fit=()=>{X.style.height='auto';X.style.height=Math.min(120,X.scrollHeight)+'px'};fit();X.addEventListener('input',()=>{CHAT.draft=X.value;fit()})}
 function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.kb=!!CHAT.draft;CHAT.pendImg=null;save();return c}
 async function chatGo(){const t=trip(),c=t.chats.find(x=>x.id===CHAT.id);const x=($('#cx')?.value||CHAT.draft).trim();if(!x&&!CHAT.pendImg)return;if(!hasAI())return toast('설정에서 Claude 또는 Gemini 키를 넣어 주세요');
- c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();rerenderAI();
- const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.why?' · 웹 검색용(유료)':AI_LAST.fb?'(자동 전환)':''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push({r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
+ c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();AISTAT.t0=Date.now();aiStat('답을 찾는 중');rerenderAI();clearInterval(AISTAT.iv);AISTAT.iv=setInterval(()=>{const e=$('#aisec');if(e)e.textContent=((Date.now()-AISTAT.t0)/1000).toFixed(0)+'초'},500);
+ const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.why?' · 웹 검색용(유료)':AI_LAST.fb?` · ${AI_LAST.fbWhy} → 자동 전환`:''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push(e&&e.cancel?{r:'ai',x:'기다리기를 그만두었습니다. 다시 질문해 주세요.',at:Date.now(),err:1}:{r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}clearInterval(AISTAT.iv);CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
 const rerenderAI=()=>{if(cur.tab==='ai'&&trip())renderAI($('#tmain'))};
 
 /* ---------- 음성 질문·읽어 주기 ---------- */
@@ -1649,7 +1661,7 @@ async function importData(j,src){const ts=(j.trips||[]).filter(x=>x&&x.id&&x.sta
  cur.tripId=ts.length===1?ts[0].id:null;cur.tab='plan';cur.day=0;MAP.ready=false;render();toast(`${src}로 ${ts.length}개 여행을 불러왔습니다`)}
 
 /* ---------- AI 호출 공통 (오류 안내·자동 재시도) ---------- */
-function aiErr(e,who){if(e&&(e.multi||e.webNeed))return e.message;const m=String(e&&e.message||e);
+function aiErr(e,who){if(e&&(e.multi||e.webNeed||e.slow||e.cancel))return e.message;const m=String(e&&e.message||e);
  if(/abort/i.test(m))return `${who} 응답이 너무 오래 걸려 중단했습니다. 다시 시도해 주세요`;
  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return '인터넷 연결이 안 되거나 접속이 막혀 있습니다 (와이파이·데이터 확인)';
  if(/x-api-key|authentication|invalid.*key|API key not valid|API_KEY_INVALID|401/i.test(m))return `${who} 키가 올바르지 않습니다. 설정에서 키 전체를 다시 붙여넣어 주세요`;
@@ -1704,7 +1716,7 @@ const A={
  chatq:b=>{ttsUnlock();const t=trip();if(!CHAT.id)chatNew(t);CHAT.draft=b.dataset.q;renderTrip();if(/메뉴판|사진|표지판/.test(b.dataset.q)){toast('사진을 첨부한 뒤 보내기를 누르세요');A.chatimg()}else chatGo()},
  aicheck:()=>aiCheck(),
  chatsend:()=>{ttsUnlock();chatGo()},mic:()=>micTap(),kbd:()=>{CHAT.kb=!CHAT.kb;const r=$('#kbrow');if(r){r.hidden=!CHAT.kb;CHAT.kb&&$('#cx').focus()}},
- speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
+ speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},aistop:()=>{AISTAT.cancel&&AISTAT.cancel()},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
  chatimg:()=>{const inp=photoInput(false);inp.multiple=false;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;const b=await shrink(f),k='m'+uid();await IDB.put(k,b);CHAT.pendImg=k;CHAT.draft=$('#cx')?.value||CHAT.draft;rerenderAI()},{once:true});inp.click()},chatimgx:()=>{CHAT.pendImg=null;rerenderAI()},
  chatdel:async()=>{const t=trip();if(await ask('이 대화를 삭제할까요?')){t.chats=t.chats.filter(c=>c.id!==CHAT.id);CHAT.id=null;save();renderTrip()}},
  addmenu:b=>addMenu(b.dataset.d!=null?+b.dataset.d:null),addplace:b=>openSearch({kind:'place',day:+b.dataset.d}),addflight:b=>openFlight(null,+b.dataset.d),addmemo:b=>openMemo(null,+b.dataset.d),
