@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v3.4</title>
+<title>여행노트 v3.5</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -428,7 +428,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v3.4';
+const VER='v3.5';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1263,12 +1263,10 @@ async function aiCourses(t,area){const D=nDays(t);const stay=t.stays.map(s=>s.na
 - 응답은 설명 없이 아래 JSON 하나만 출력한다.
 {"courses":[{"title":"코스 이름","summary":"한 줄 소개와 추천 출처 요약","days":[{"title":"그날 주제","items":[{"name":"장소명","cat":"관광|맛집|카페|쇼핑|체험","time":"10:00","stay":90,"note":"추천 이유 한 줄","query":"검색어"}]}]}]}`;
  let content=[],text='',lastErr=null;const eng=aiOrder();if(!eng.length)throw new Error('설정에서 Gemini 또는 Claude 키를 넣어 주세요');
- for(const E of eng){try{if(E==='claude'){content=[];const msgs=[{role:'user',content:prompt}];
- for(let k=0;k<3;k++){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:8000,tools:[{type:'web_search_20250305',name:'web_search',max_uses:8,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}],messages:k?[msgs[0],{role:'assistant',content}]:msgs})}),180000);
-  const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}
-  text=content.filter(c=>c.type==='text').map(c=>c.text).join('')}else{text=await gemChat('너는 여행 코스 플래너다. 설명 없이 JSON 하나만 출력한다.',[{role:'user',parts:[{text:prompt}]}],true,false,webStrict())}if(text.indexOf('{')>=0)break}catch(e){lastErr=e;text=''}}
- if(!text&&lastErr)throw lastErr;const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw new Error('응답을 해석하지 못했습니다');
- let J;try{J=JSON.parse(text.slice(a,b+1))}catch(e){throw new Error('응답 형식 오류 — 다시 시도해 주세요')}
+ let J=null;const J1=x=>{const a=x.indexOf('{'),b=x.lastIndexOf('}');if(a<0||b<a)throw new Error('AI 응답을 해석하지 못했습니다');let o;try{o=JSON.parse(x.slice(a,b+1))}catch(e){throw new Error('AI 응답 형식 오류 — 다시 시도해 주세요')}if(!Array.isArray(o.courses)||!o.courses.length)throw new Error('AI가 코스를 만들지 못했습니다 — 다시 시도해 주세요');return o};
+ for(const E of eng){try{content=[];if(E==='claude')text=await claudeMsgs('',[{role:'user',content:prompt}],20000,true,null,{uses:5,need:/\{/,onBlocks:b=>{content=content.concat(b)}});
+  else text=await gemChat('너는 여행 코스 플래너다. 설명 없이 JSON 하나만 출력한다.',[{role:'user',parts:[{text:prompt}]}],true,false,webStrict());J=J1(text);break}catch(e){lastErr=e}}
+ if(!J)throw lastErr;
  const src=[],seen=new Set();content.forEach(c=>{if(c.type==='web_search_tool_result'&&Array.isArray(c.content))c.content.forEach(x=>{if(x.url&&!seen.has(x.url)){seen.add(x.url);src.push({title:x.title,url:x.url})}})});
  return(J.courses||[]).slice(0,3).map(c=>({src:'ai',title:String(c.title||'추천 코스'),summary:String(c.summary||''),sources:src.slice(0,10),days:(c.days||[]).map(d=>({title:String(d.title||''),items:(d.items||[]).map(i=>({name:String(i.name||''),icat:CATS.includes(i.cat)?i.cat:guessCat(i.cat),time:/^\d{1,2}:\d{2}$/.test(i.time||'')?String(i.time).padStart(5,'0'):'',stay:+i.stay||60,memo:String(i.note||''),query:String(i.query||''),lat:null,lng:null})).filter(i=>i.name)}))}))}
 
@@ -1375,8 +1373,7 @@ async function viewImg(k,cb){const b=await IDB.get(k);if(!b)return toast('사진
  $('#iocr',w).addEventListener('click',async()=>{const btn=$('#iocr',w);btn.disabled=true;btn.textContent='읽는 중… (최대 1분)';try{const txt=await ocrImage(b);if(!txt.trim())throw new Error('읽을 글자가 없습니다');cb.ocr(txt);closeSheet(w);toast('메모에 정리했습니다 · 저장을 눌러 확정하세요')}catch(e){btn.disabled=false;btn.innerHTML=ic('note')+'글자 읽어 정리';$('#oh',w).textContent='읽지 못했습니다: '+e.message}})}
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 async function ocrImage(blob){
- const _c=async()=>{const data=await b64(blob);const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}]}]})}),90000);
-  const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim()};
+ const _c=async()=>claudeCall([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(blob)}},{type:'text',text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}]);
  const _g=async()=>{const data=await b64(blob);return(await gemCall([{inline_data:{mime_type:'image/jpeg',data}},{text:'여행 메모용이다. 이 사진 속 글자를 읽고, 여행에 필요한 핵심 정보만 한국어 개조식으로 정리해라. 예: 예약번호, 날짜·시간, 장소·주소, 금액, 연락처, 인원, 포함 사항, 주의사항, 추천 메뉴. 없는 항목은 쓰지 말고, 원문 표기(외국어 상호·번호)는 그대로 둔다. 첫 줄은 "▣ 사진 정리" 로 시작하고, 설명이나 인사말 없이 정리 내용만 출력한다.'}])).trim()};
  if(hasAI())return aiTry({claude:_c,gemini:_g});
  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
@@ -1440,7 +1437,7 @@ async function gemGen({parts,contents,sys,web,fast,lite,json,temp=.4,ms=90000,st
  if(last&&tried.length){last.message=`${last.message} [시도한 모델: ${tried.join(', ')}]`}throw last||new Error('Gemini 무료 모델이 모두 거절된 상태입니다(하루 동안 기억). 설정에서 Gemini 키를 다시 저장하면 초기화됩니다')}
 async function gemFast(parts){return gemGen({parts,lite:true,fast:true,temp:0,ms:60000})}
 async function gemCall(parts,json){return gemGen({parts,json,temp:.3,ms:240000})}
-async function claudeCall(content,max=2500){const r=await timeout(fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:max,messages:[{role:'user',content}]})}),120000);const j=await r.json();if(j.error)throw new Error(j.error.message||j.error.type);return(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+async function claudeCall(content,max=8000){return claudeMsgs('',[{role:'user',content}],max,false)}
 const hasAI=()=>!!(SET.gemini||SET.claude);
 const aiOrder=()=>(SET.aiPref==='claude'?['claude','gemini']:['gemini','claude']).filter(x=>SET[x]);
 const aiName=()=>aiOrder()[0]==='claude'?'Claude':'Gemini';
@@ -1566,17 +1563,18 @@ function tripContext(t,ctxItem){const D=nDays(t),lines=[`여행: ${t.title} / ${
  for(let d=0;d<D;d++){const its=dayItems(t,d).map(i=>i.type==='flight'?`${i.dep||''} 항공 ${i.no||''} ${apName(i.from)}→${apName(i.to)} ${i.arr||''}도착`:`${i.time||''} ${i.name}${i.memo?`(${i.memo.slice(0,40)})`:''}`);const s=stayEnd(t,d);lines.push(`Day${d+1} ${mdw(dayDate(t,d))}: ${its.join(' → ')||'일정 없음'}${s?` / 숙소 ${s.name}`:''}`)}
  const S=t.expenses.length?settle(t):null;if(S)lines.push(`경비 합계 ${won(S.total)}`);
  if(ctxItem)lines.push(`※ 지금 질문 대상 일정: ${ctxItem.name}${ctxItem.addr?` (${ctxItem.addr})`:''}${ctxItem.time?` ${ctxItem.time} 방문`:''}`);return lines.join('\n')}
-const SYS=(t,extra)=>`너는 한국인 가족 여행자를 돕는 여행 비서 Claude다. 지금은 ${new Date().toLocaleString('ko-KR')}이다. ${chatMode()==='voice'?'지금은 음성 비서 모드다. 답은 소리로 읽어 주므로 옆 사람에게 말하듯 자연스러운 존댓말 구어체로 2~4문장, 핵심 한두 가지만 말한다. 목록·기호·이모지·링크·괄호를 쓰지 말고, 숫자와 가격은 「1,200엔, 우리 돈 약 만 천 원」처럼 읽기 쉽게 말한다. 더 궁금하면 물어보라고 짧게 덧붙여도 된다.':'지금은 자세히 모드다. 소제목과 개조식으로 자세히 풀어서 쓰고, 이유·대안·주의점·소요시간·가격(현지 통화와 원화)을 빠짐없이 정리한다.'} 가격은 현지 통화와 원화를 함께 쓴다(환율 대략 ${t.cur!=='KRW'?rateTxt(t.cur,rateOf(t.cur)):'원화'}). 영업시간·가격처럼 바뀔 수 있는 정보는 확인이 필요하다고 짧게 덧붙인다. 사진이 오면 메뉴판·표지판 번역, 음식·장소 설명을 해 준다.\n\n[여행 일정]\n${tripContext(t,extra&&extra.item)}${extra&&extra.pos?`\n\n[현재 위치] 위도 ${extra.pos.lat.toFixed(5)}, 경도 ${extra.pos.lng.toFixed(5)}${extra.near?` (가까운 일정: ${extra.near})`:''}`:''}`;
-function mdLite(s){let h=esc(s);h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b class="mh">$1</b>').replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크</a>').replace(/^\s*[-•*]\s+/gm,'• ');return h}
+const SYS=(t,extra)=>`너는 한국인 가족 여행자를 돕는 여행 비서 Claude다. 지금은 ${new Date().toLocaleString('ko-KR')}이다. ${chatMode()==='voice'?'지금은 음성 비서 모드다. 답은 소리로 읽어 주므로 옆 사람에게 말하듯 자연스러운 존댓말 구어체로 2~4문장, 핵심 한두 가지만 말한다. 목록·기호·이모지·링크·괄호를 쓰지 말고, 숫자와 가격은 「1,200엔, 우리 돈 약 만 천 원」처럼 읽기 쉽게 말한다. 더 궁금하면 물어보라고 짧게 덧붙여도 된다.':'지금은 자세히 모드다. 소제목과 개조식으로 자세히 풀어서 쓰고, 이유·대안·주의점·소요시간·가격(현지 통화와 원화)을 정리한다. 휴대폰 화면이므로 표(|)는 쓰지 말고, 전체 3,000자 안에서 끝까지 완성한다.'} 가격은 현지 통화와 원화를 함께 쓴다(환율 대략 ${t.cur!=='KRW'?rateTxt(t.cur,rateOf(t.cur)):'원화'}). 영업시간·가격처럼 바뀔 수 있는 정보는 확인이 필요하다고 짧게 덧붙인다. 사진이 오면 메뉴판·표지판 번역, 음식·장소 설명을 해 준다.\n\n[여행 일정]\n${tripContext(t,extra&&extra.item)}${extra&&extra.pos?`\n\n[현재 위치] 위도 ${extra.pos.lat.toFixed(5)}, 경도 ${extra.pos.lng.toFixed(5)}${extra.near?` (가까운 일정: ${extra.near})`:''}`:''}`;
+function mdLite(s){let h=esc(s).replace(/^\s*(-{3,}|\*{3,})\s*$/gm,'').replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s<)]+)\)/g,'$1 $2');h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b class="mh">$1</b>').replace(/(https?:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">링크</a>').replace(/^\s*[-•*]\s+/gm,'• ');return h}
 async function chatSend(t,c,text,imgKey){const extra={item:c.itemId?t.items.find(i=>i.id===c.itemId):null};
  if(CHAT.loc){const p=await getPos(8000);if(p){extra.pos=p;let best=null,bd=1e9;t.items.forEach(i=>{if(has(i)){const d=hav([p.lat,p.lng],[i.lat,i.lng]);if(d<bd){bd=d;best=i}}});if(best&&bd<3000)extra.near=`${best.name} (${fDist(bd)})`}}
- const hist=c.msgs.slice(-20);const sys=SYS(t,extra);let out='';
+ const hist=c.msgs.filter(m=>!clFail(m)).slice(-20);while(hist.length&&hist[0].r!=='user')hist.shift();const sys=SYS(t,extra);let out='';
  const _c=async()=>{const msgs=[];for(const m of hist){const role=m.r==='user'?'user':'assistant';const content=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}})}content.push({type:'text',text:m.x||'(사진)'});if(msgs.length&&msgs[msgs.length-1].role===role)msgs[msgs.length-1].content.push(...content);else msgs.push({role,content})}
-  return claudeMsgs(sys,msgs,chatMode()==='voice'?700:2500,CHAT.web)};
+  return claudeMsgs(sys,msgs,8000,CHAT.web,aiDraft)};
  const _g=async()=>{const contents=[];for(const m of hist){const parts=[];if(m.img&&m===hist[hist.length-1]){const b=await IDB.get(m.img).catch(()=>null);if(b)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}})}parts.push({text:m.x||'(사진)'});contents.push({role:m.r==='user'?'user':'model',parts})}
   return gemChat(sys,contents,CHAT.web,chatMode()==='voice',webStrict())};
  out=await aiTry({claude:_c,gemini:_g},{status:true,web:CHAT.web,budget:e=>e==='gemini'?(SET.gemSlowAt&&Date.now()-SET.gemSlowAt<6e5?12000:CHAT.web?35000:25000):0});
- return out.trim()||'답을 받지 못했습니다. 다시 시도해 주세요.'}
+ if(!out.trim())throw new Error('AI가 빈 답을 보냈습니다');return out.trim()}
+function aiDraft(x){AISTAT.draft=x;const e=$('#aidraft');if(!e)return;e.hidden=!x;const M=$('#msgs'),end=M&&M.scrollHeight-M.scrollTop-M.clientHeight<90;e.innerHTML=mdLite(x);if(x)aiStat('답을 쓰는 중');if(end)M.scrollTop=M.scrollHeight}
 function chatRow(x,arch){const last=x.msgs[x.msgs.length-1];return `<div class="swr" data-id="${x.id}"><div class="swa">${arch?`<button type="button" class="sw-k" data-a="chatunarch" data-id="${x.id}">${ic('up')}<span>꺼내기</span></button>`:`<button type="button" class="sw-k" data-a="chatarch" data-id="${x.id}">${ic('down')}<span>보관</span></button>`}<button type="button" class="sw-d" data-a="chatrm" data-id="${x.id}">${ic('trash')}<span>삭제</span></button></div><button class="chr" data-a="chatopen" data-id="${x.id}"><span class="chi${arch?' arch':''}">${ic('note')}</span><span><b>${esc(x.title)}</b><small>${esc(last?(last.r==='ai'?'AI: ':'')+String(last.x||'(사진)').replace(/[*#]/g,'').replace(/\n/g,' ').slice(0,60):'')}</small></span><span class="cht">${new Date(x.at).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})}</span></button></div>`}
 function chatListHtml(t){const act=t.chats.filter(x=>!x.arch).sort((a,b)=>b.at-a.at),arc=t.chats.filter(x=>x.arch).sort((a,b)=>b.at-a.at);
  return `${act.length?`<div class="grp gsw"><span>이전 대화 ${act.length}개 · 눌러서 이어 하기</span><small>← 밀어서 보관·삭제</small></div>${act.map(x=>chatRow(x,false)).join('')}`:''}
@@ -1596,7 +1594,7 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
   ${chatListHtml(t)}</div>`;bindSwipe(el);return}
  el.innerHTML=`<div class="chat"><div class="cbar"><button class="ib" data-a="chatlist" aria-label="대화 목록">${ic('back')}</button><b>${esc(c.title)}</b><button class="ib" data-a="chatdel" aria-label="대화 삭제">${ic('trash')}</button></div>
   <div class="cmode">${segHtml('cmode',[['voice','음성 비서 · 짧게 말로'],['text','자세히 · 글로 풀어서']],chatMode())}</div>
-  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">${chatMode()==='voice'?'아래 <b>마이크</b>를 누르고 말씀하세요.<br>답을 소리로 읽어 드립니다.':'무엇이든 물어보세요.'}<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map((m,mi)=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}${m.r==='ai'&&m.x&&!m.err?`<button class="spk" data-a="speak" data-i="${mi}" aria-label="소리로 듣기">${ic('play')}듣기</button>`:''}${m.by||m.vh?`<small class="by">${esc(m.by||('🎤 '+m.vh))}</small>`:''}</div>`).join('')}${CHAT.busy?`<div class="mg ai"><div class="bb typing"><i></i><i></i><i></i></div><div class="aist"><span id="aist">${esc(AISTAT.msg)}</span><b id="aisec">${((Date.now()-AISTAT.t0)/1000).toFixed(0)}초</b><button type="button" data-a="aistop">그만 기다리기</button></div></div>`:''}</div>
+  <div class="msgs" id="msgs">${c.msgs.length?'':`<div class="empty" style="padding:24px 8px">${chatMode()==='voice'?'아래 <b>마이크</b>를 누르고 말씀하세요.<br>답을 소리로 읽어 드립니다.':'무엇이든 물어보세요.'}<div class="qk" style="justify-content:center">${QUICK.map(q=>`<button class="ch" data-a="chatq" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}${c.msgs.map((m,mi)=>`<div class="mg ${m.r}">${m.img?`<img data-ph="${m.img}" alt="첨부 사진">`:''}${m.x?`<div class="bb">${m.r==='ai'?mdLite(m.x):esc(m.x)}</div>`:''}${clFail(m)&&mi===c.msgs.length-1&&!CHAT.busy&&c.msgs.some(q=>q.r==='user')?`<button class="spk" data-a="airetry">${ic('play')}다시 시도</button>`:m.r==='ai'&&m.x&&!m.err?`<button class="spk" data-a="speak" data-i="${mi}" aria-label="소리로 듣기">${ic('play')}듣기</button>`:''}${m.by||m.vh?`<small class="by">${esc(m.by||('🎤 '+m.vh))}</small>`:''}</div>`).join('')}${CHAT.busy?`<div class="mg ai"><div class="bb" id="aidraft" ${AISTAT.draft?'':'hidden'}>${mdLite(AISTAT.draft||'')}</div><div class="bb typing"><i></i><i></i><i></i></div><div class="aist"><span id="aist">${esc(AISTAT.msg)}</span><b id="aisec">${((Date.now()-AISTAT.t0)/1000).toFixed(0)}초</b><button type="button" data-a="aistop">그만 기다리기</button></div></div>`:''}</div>
   <div class="cin"><div id="recbar" class="recbar" hidden><i></i><b id="rect">0:00</b><span id="recm">듣는 중</span><em class="lv"><s id="lvb"></s></em></div><div id="live" class="live" hidden></div><div id="mst" class="recbar wait" hidden>음성을 글자로 바꾸는 중…</div>
    <div class="ctg"><button class="tgl ${CHAT.web?'on':''}" data-a="chatweb">${ic('search')}웹 검색</button><button class="tgl ${CHAT.loc?'on':''}" data-a="chatloc">${ic('pin')}현재 위치</button>${CHAT.pendImg?`<span class="pimg"><img data-ph="${CHAT.pendImg}" alt=""><button data-a="chatimgx" aria-label="사진 빼기">${ic('x')}</button></span>`:''}</div>
    ${chatMode()==='voice'?`<div class="vrow"><button class="ib cam" data-a="chatimg" aria-label="사진 첨부">${ic('img')}</button><button class="micb big" data-a="mic" ${CHAT.busy?'disabled':''}>${ic('mic')}<span>${CHAT.busy?'답을 만드는 중…':'눌러서 말하기'}</span></button><button class="ib cam" data-a="kbd" aria-label="글자로 입력">${ic('edit')}</button></div><div class="crow2" id="kbrow" ${CHAT.kb?'':'hidden'}><span></span><textarea id="cx" rows="1" placeholder="글자로 입력">${esc(CHAT.draft)}</textarea><button class="send" data-a="chatsend" aria-label="보내기" ${CHAT.busy?'disabled':''}>${ic('up')}</button></div>`
@@ -1606,8 +1604,9 @@ function renderAI(el){const t=trip();t.chats=t.chats||[];const c=CHAT.id?t.chats
  fillThumbs(el);const M=$('#msgs',el);M.scrollTop=M.scrollHeight;const X=$('#cx',el);const fit=()=>{X.style.height='auto';X.style.height=Math.min(120,X.scrollHeight)+'px'};fit();X.addEventListener('input',()=>{CHAT.draft=X.value;fit()})}
 function chatNew(t,seed){t.chats=t.chats||[];const c={id:'c'+uid(),title:'새 대화',at:Date.now(),msgs:[],itemId:seed&&seed.itemId||null};t.chats.push(c);CHAT.id=c.id;CHAT.draft=seed&&seed.text||'';CHAT.kb=!!CHAT.draft;CHAT.pendImg=null;save();return c}
 async function chatGo(){const t=trip(),c=t.chats.find(x=>x.id===CHAT.id);const x=($('#cx')?.value||CHAT.draft).trim();if(!x&&!CHAT.pendImg)return;if(!hasAI())return toast('설정에서 Claude 또는 Gemini 키를 넣어 주세요');
- c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);c.at=Date.now();CHAT.draft='';CHAT.pendImg=null;CHAT.busy=true;save();AISTAT.t0=Date.now();aiStat('답을 찾는 중');rerenderAI();clearInterval(AISTAT.iv);AISTAT.iv=setInterval(()=>{const e=$('#aisec');if(e)e.textContent=((Date.now()-AISTAT.t0)/1000).toFixed(0)+'초'},500);
- const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.why?' · 웹 검색용(유료)':AI_LAST.fb?` · ${AI_LAST.fbWhy} → 자동 전환`:''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push(e&&e.cancel?{r:'ai',x:'기다리기를 그만두었습니다. 다시 질문해 주세요.',at:Date.now(),err:1}:{r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}clearInterval(AISTAT.iv);CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
+ c.msgs.push({r:'user',x,img:CHAT.pendImg||null,at:Date.now()});if(c.title==='새 대화')c.title=(x||'사진 질문').slice(0,24);CHAT.draft='';CHAT.pendImg=null;return chatRun(t,c,x)}
+async function chatRun(t,c,x){c.at=Date.now();CHAT.busy=true;save();AISTAT.draft='';AISTAT.t0=Date.now();aiStat('답을 찾는 중');rerenderAI();clearInterval(AISTAT.iv);AISTAT.iv=setInterval(()=>{const e=$('#aisec');if(e)e.textContent=((Date.now()-AISTAT.t0)/1000).toFixed(0)+'초'},500);
+ const vh=VOICE.how;VOICE.how='';if(vh&&c.msgs.length)c.msgs[c.msgs.length-1].vh=vh;try{const a=await chatSend(t,c,x);c.msgs.push({r:'ai',x:a,at:Date.now(),by:AI_LAST.name?`${AI_LAST.name}${AI_LAST.why?' · 웹 검색용(유료)':AI_LAST.fb?` · ${AI_LAST.fbWhy} → 자동 전환`:''} · ${AI_LAST.sec.toFixed(1)}초`:''});if(chatMode()==='voice')setTimeout(()=>speak(a),60)}catch(e){c.msgs.push(e&&e.cancel?{r:'ai',x:'기다리기를 그만두었습니다. 다시 질문해 주세요.',at:Date.now(),err:1}:{r:'ai',x:'⚠ '+aiErr(e,aiName())+'\n\n설정 → 「AI 연결 점검」으로 원인을 확인할 수 있습니다.',at:Date.now(),err:1})}clearInterval(AISTAT.iv);AISTAT.draft='';CHAT.busy=false;c.at=Date.now();save();rerenderAI()}
 const rerenderAI=()=>{if(cur.tab==='ai'&&trip())renderAI($('#tmain'))};
 
 /* ---------- 음성 질문·읽어 주기 ---------- */
@@ -1689,13 +1688,50 @@ function aiErr(e,who){if(e&&(e.multi||e.webNeed||e.slow||e.cancel))return e.mess
 async function postJSON(url,headers,body,ms=90000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal:ac.signal});const j=await r.json().catch(()=>({error:{message:'HTTP '+r.status}}));if(j.error)throw new Error((j.error.message||j.error.type||'오류')+(r.status?` (${r.status})`:''));return j}finally{clearTimeout(tm)}}
 const CLH=()=>({'x-api-key':SET.claude,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 async function claudeModelFix(){try{const r=await fetch('https://api.anthropic.com/v1/models?limit=50',{headers:CLH()});const j=await r.json();const ids=(j.data||[]).map(d=>d.id);const pick=ids.find(i=>/sonnet/.test(i))||ids[0];if(pick){SET.claudeModel=pick;saveSet();return pick}}catch(e){}return null}
-async function claudeMsgs(sys,msgs,maxTok,web){let useWeb=web,note='';
- for(let attempt=0;attempt<3;attempt++){try{let content=[];for(let k=0;k<3;k++){const j=await postJSON('https://api.anthropic.com/v1/messages',CLH(),{model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:maxTok,system:sys,messages:k?[...msgs,{role:'assistant',content}]:msgs,...(useWeb?{tools:[{type:'web_search_20250305',name:'web_search',max_uses:3,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}]}:{})},useWeb?120000:70000);
-    content=content.concat(j.content||[]);if(j.stop_reason!=='pause_turn')break}return content.filter(x=>x.type==='text').map(x=>x.text).join('').trim()+note}
-  catch(e){const m=e.message||'';if(useWeb&&/web_search|tool|not enabled|not supported|permission/i.test(m)){useWeb=false;note='\n\n(웹 검색이 꺼져 있는 Claude 계정이라 검색 없이 답했습니다)';continue}
-   if(/model/i.test(m)&&/not.?found|invalid|does not exist/i.test(m)&&attempt===0){if(await claudeModelFix())continue}throw e}}}
-
-async function gemChat(sys,contents,web,fast,strict){return gemGen({sys,contents,web,fast,strict,temp:.6,ms:70000})}
+/* v3.5 Claude 호출: 실시간 수신(SSE) + 끊김 자동 이어쓰기 + 빈 답/안내문만 온 답 차단 */
+const CL_URL='https://api.anthropic.com/v1/messages';
+async function claudeStream(body,onText,idle=60000){const ac=new AbortController();AISTAT.ac=ac;let tm;const kick=()=>{clearTimeout(tm);tm=setTimeout(()=>ac.abort(),idle)};kick();
+ const B=[];let stop=null,done=false,buf='';
+ try{const r=await fetch(CL_URL,{method:'POST',headers:{'content-type':'application/json',...CLH()},body:JSON.stringify({...body,stream:true}),signal:ac.signal});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(((j.error&&(j.error.message||j.error.type))||'오류')+` (${r.status})`)}
+  const rd=r.body.getReader(),td=new TextDecoder();
+  const ev=d=>{if(d.type==='content_block_start')B[d.index]={...d.content_block,_j:''};
+   else if(d.type==='content_block_delta'){const b=B[d.index],x=d.delta;if(x.type==='text_delta'){b.text=(b.text||'')+x.text;onText&&onText(B)}else if(x.type==='thinking_delta')b.thinking=(b.thinking||'')+x.thinking;else if(x.type==='signature_delta')b.signature=(b.signature||'')+x.signature;else if(x.type==='input_json_delta')b._j+=x.partial_json;else if(x.type==='citations_delta')(b.citations=b.citations||[]).push(x.citation)}
+   else if(d.type==='content_block_stop'){const b=B[d.index];if(b._j)try{b.input=JSON.parse(b._j)}catch(e){b._bad=1}}
+   else if(d.type==='message_delta')stop=d.delta.stop_reason||stop;else if(d.type==='message_stop')done=true;
+   else if(d.type==='error')throw new Error((d.error.message||d.error.type)+' (stream)')};
+  for(;;){const{value,done:end}=await rd.read();if(end)break;kick();buf+=td.decode(value,{stream:true});let i;while((i=buf.search(/\r?\n\r?\n/))>=0){const c=buf.slice(0,i);buf=buf.slice(i).replace(/^\r?\n\r?\n/,'');const l=c.split(/\r?\n/).filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trim()).join('');if(l)ev(JSON.parse(l))}}
+  return{content:B.filter(Boolean),stop:done?stop:'cut'}
+ }catch(e){if(ac.user){e=new Error('기다리기를 그만두었습니다');e.cancel=true}else if(e.name==='AbortError')e=new Error('응답 시간 초과');e.partial=B.filter(Boolean);throw e}finally{clearTimeout(tm)}}
+/* 마지막 검색 결과 뒤의 글만 답으로 인정(「검색하겠습니다」 같은 안내문 제외) */
+const clAnswer=bs=>{let k=-1;bs.forEach((b,i)=>{if(b.type==='server_tool_use'||b.type==='web_search_tool_result')k=i});return bs.slice(k+1).filter(b=>b.type==='text').map(b=>b.text).join('').trim()};
+const clClean=bs=>{const ok=new Set(bs.filter(b=>b.type==='web_search_tool_result').map(b=>b.tool_use_id));return bs.filter(b=>b.type==='text'?b.text&&b.text.trim():b.type==='server_tool_use'?ok.has(b.id)&&!b._bad:b.type==='web_search_tool_result').map(({_j,_bad,...b})=>{if(!b.citations)delete b.citations;return b})};
+const clStub=t=>t.length<80&&/(하겠습니다|할게요|보겠습니다|확인 중|검색 중)[.…!]*$/.test(t);
+const CL_BAD=/^(답을 받지 못했습니다|기다리기를 그만두었습니다)/;
+const clFail=m=>m.r==='ai'&&(m.err||CL_BAD.test(m.x||'')||clStub(String(m.x||'').trim()));
+async function claudeMsgs(sys,msgs,maxTok,web,onText,opt={}){let useWeb=web,done=false,flat=false,note='',fixed=false,net=0,empty=0,conv=msgs,parts=[];const tok=Math.max(maxTok,web?16000:8000);
+ const S=[sys,web?'검색 전에 「확인하겠습니다」 같은 안내문을 쓰지 말고, 검색이 끝나면 반드시 완성된 답을 쓴다.':''].filter(Boolean).join('\n');
+ const good=a=>a&&!clStub(a)&&(!opt.need||opt.need.test(a)),tail=()=>parts.join('');
+ for(let n=0;n<7;n++){let r;if(n&&AISTAT.ac&&AISTAT.ac.user){const E=new Error('기다리기를 그만두었습니다');E.cancel=true;throw E}
+  try{r=await claudeStream({model:SET.claudeModel||'claude-sonnet-5-5',max_tokens:tok,...(S?{system:S}:{}),messages:conv,...(useWeb?{tools:[{type:'web_search_20250305',name:'web_search',max_uses:opt.uses||3,user_location:{type:'approximate',country:'KR',timezone:'Asia/Seoul'}}],...(done?{tool_choice:{type:'none'}}:{})}:{})},bs=>{if(onText){const a=clAnswer(bs);if(!clStub(a))onText(tail()+a)}})}
+  catch(e){const m=e.message||'';if(e.cancel)throw e;
+   if(useWeb&&!done&&/web_search|not enabled|not supported|permission/i.test(m)){useWeb=false;note='\n\n(웹 검색을 쓸 수 없어 검색 없이 답했습니다)';continue}
+   if(!fixed&&/model/i.test(m)&&/not.?found|invalid|does not exist/i.test(m)){fixed=true;if(await claudeModelFix())continue}
+   if(done&&!flat&&/\(400\)/.test(m)){flat=true;useWeb=false;conv=clMerge([...msgs,...(parts.length?[{role:'assistant',content:tail()},{role:'user',content:CL_MORE}]:[{role:'user',content:'검색 없이 아는 범위에서 완성된 답을 써라.'}])]);continue}
+   if(net<2&&/시간 초과|Failed to fetch|Load failed|network|overloaded|terminated|\((500|502|503|529|stream)\)/i.test(m)){net++;onText&&onText(tail());await new Promise(z=>setTimeout(z,800*net));continue}
+   if(parts.length&&!opt.need)return tail()+'\n\n(연결이 끊겨 여기까지만 받았습니다)';throw e}
+  opt.onBlocks&&opt.onBlocks(r.content);
+  if(r.stop==='refusal')throw new Error('Claude가 이 질문에는 답하지 않았습니다');
+  if(r.stop==='pause_turn'){conv=[...conv,{role:'assistant',content:r.content.map(({_j,_bad,...b})=>b)}];continue}
+  const a=clAnswer(r.content),c=clClean(r.content);
+  if(parts.length?a:good(a)){parts.push(a);if(r.stop==='end_turn'||r.stop==='stop_sequence')return tail()+note;
+   conv=clMerge([...conv,{role:'assistant',content:c},{role:'user',content:CL_MORE}])}
+  else{if(++empty>2)break;conv=clMerge([...conv,...(c.length?[{role:'assistant',content:c}]:[]),{role:'user',content:CL_NOW}])}
+  done=true}
+ if(parts.length&&!opt.need)return tail()+note;throw new Error('Claude가 답을 완성하지 못했습니다. 질문을 둘로 나눠 다시 물어봐 주세요')}
+const CL_MORE='답이 중간에 끊겼다. 앞부분을 반복하지 말고 끊긴 글자 바로 다음부터 이어서 끝까지 써라.',CL_NOW='검색은 끝났다. 지금까지 찾은 자료로 원래 질문에 대한 완성된 답을 지금 써라.';
+const clMerge=L=>L.reduce((o,m)=>{const l=o[o.length-1],A=x=>typeof x==='string'?[{type:'text',text:x}]:x;if(l&&l.role===m.role)o[o.length-1]={role:m.role,content:[...A(l.content),...A(m.content)]};else o.push(m);return o},[]);
+async function gemChat(sys,contents,web,fast,strict){const o=await gemGen({sys,contents,web,fast,strict,temp:.6,ms:70000});if(!o||clStub(o))throw new Error('Gemini가 빈 답을 보냈습니다');return o}
 
 /* ---------- AI 연결 점검 ---------- */
 async function aiCheck(){const mask=k=>k?`${k.slice(0,7)}…${k.slice(-4)} (${k.length}자)`:'';
@@ -1732,7 +1768,7 @@ const A={
  chatq:b=>{ttsUnlock();const t=trip();if(!CHAT.id)chatNew(t);CHAT.draft=b.dataset.q;renderTrip();if(/메뉴판|사진|표지판/.test(b.dataset.q)){toast('사진을 첨부한 뒤 보내기를 누르세요');A.chatimg()}else chatGo()},
  aicheck:()=>aiCheck(),
  chatsend:()=>{ttsUnlock();chatGo()},mic:()=>micTap(),kbd:()=>{CHAT.kb=!CHAT.kb;const r=$('#kbrow');if(r){r.hidden=!CHAT.kb;CHAT.kb&&$('#cx').focus()}},
- speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},aistop:()=>{AISTAT.cancel&&AISTAT.cancel()},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
+ speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},aistop:()=>{if(AISTAT.ac){AISTAT.ac.user=true;AISTAT.ac.abort()}AISTAT.cancel&&AISTAT.cancel()},airetry:()=>{const t=trip(),c=t&&t.chats.find(x=>x.id===CHAT.id);if(!c||CHAT.busy||!hasAI())return;while(c.msgs.length&&clFail(c.msgs[c.msgs.length-1]))c.msgs.pop();const u=[...c.msgs].reverse().find(m=>m.r==='user');if(u)chatRun(t,c,u.x)},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
  chatimg:()=>{const inp=photoInput(false);inp.multiple=false;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;const b=await shrink(f),k='m'+uid();await IDB.put(k,b);CHAT.pendImg=k;CHAT.draft=$('#cx')?.value||CHAT.draft;rerenderAI()},{once:true});inp.click()},chatimgx:()=>{CHAT.pendImg=null;rerenderAI()},
  chatarch:b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c){c.arch=true;save();rerenderAI();toast('보관함으로 옮겼습니다')}},chatunarch:b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c){c.arch=false;save();rerenderAI();toast('대화 목록으로 꺼냈습니다')}},archfold:()=>{CHAT.archOpen=!CHAT.archOpen;rerenderAI()},
   chatrm:async b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c&&await ask(`'${c.title}' 대화를 삭제할까요?`)){t.chats=t.chats.filter(x=>x.id!==c.id);save();rerenderAI();toast('대화를 삭제했습니다')}else rerenderAI()},
