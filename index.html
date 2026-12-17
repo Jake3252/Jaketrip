@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v3.5</title>
+<title>여행노트 v3.6</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -217,6 +217,9 @@ button.dempty b{display:block;color:var(--ink);font-size:15px}button.dempty smal
 .swr{position:relative;margin-bottom:8px;border-radius:16px;overflow:hidden;background:var(--bg)}.swr .chr{position:relative;z-index:1;margin:0;width:100%;will-change:transform;touch-action:pan-y}
 .swa{position:absolute;top:0;right:0;bottom:0;width:164px;display:flex;gap:6px;padding:0 0 0 8px;align-items:stretch}.swa button{flex:1;border:0;border-radius:16px;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.swa .ic{width:20px;height:20px}
 .sw-k{background:#8B95A1}.sw-d{background:#F04452}
+.swr.ht{margin:0;border-radius:0;background:var(--card);border-top:1px solid var(--line)}.swr.ht:first-child{border-top:0}.swr.ht .hr{position:relative;z-index:1;border-top:0;background:var(--card);touch-action:pan-y;will-change:transform}.swr.ht .hr:active{background:var(--soft)}
+.swa.one{width:84px;padding:0}.swa.one button{border-radius:0}
+.hed{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 4px 6px;font-size:13px;color:var(--sub)}.hed button{flex:none;height:36px;min-width:60px;padding:0 14px;border:0;border-radius:18px;background:var(--pris);color:var(--pri);font-size:14px;font-weight:700}
 .gsw{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.gsw small{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
 .archh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;margin-top:18px;cursor:pointer}.archh .ic{width:16px;height:16px}.archh span{flex:1}.archh i{font-style:normal;font-size:12.5px;color:var(--pri);font-weight:700}
 .chi.arch{background:color-mix(in srgb,#8B95A1 15%,transparent);color:#8B95A1}
@@ -428,7 +431,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v3.5';
+const VER='v3.6';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -767,10 +770,11 @@ const grad=c=>GRAD[c]||['#4C6EF5','#7048E8'];
 function dday(t){const td=today();if(td<t.start)return `D-${diffD(td,t.start)}`;if(td<=t.end)return `여행 중 · ${diffD(t.start,td)+1}일차`;return '다녀온 여행'}
 const nightsTxt=t=>{const n=nDays(t);return n===1?'당일':`${n-1}박 ${n}일`};
 function tripTotal(t){return t.expenses.reduce((s,e)=>s+num(e.amount)*num(e.rate),0)}
+let HEDIT=false;
 function renderHome(){const td=today(),fold=SET.homeFold||{};
  const short=t=>t.region==='domestic'?'국내':((CTY[t.country]||CTY.ETC).name.replace('아랍에미리트','UAE').slice(0,3));
  const badge=t=>td<t.start?`<span class="hb up">D-${diffD(td,t.start)}</span>`:td<=t.end?`<span class="hb now">여행 중</span>`:'';
- const row=t=>{const g=grad(t.region==='domestic'?'KR':t.country),tot=tripTotal(t);return `<button class="hr" data-a="open" data-id="${t.id}"><span class="hc" style="--c1:${g[0]};--c2:${g[1]}">${esc(short(t))}</span><span class="hm"><b>${esc(t.title)}</b><small>${md(t.start)} – ${md(t.end)} · ${nightsTxt(t)} · ${t.members.length}명</small></span><span class="hx">${badge(t)}${tot?`<small class="num-t">${won(tot)}</small>`:''}</span></button>`};
+ const row=t=>{const g=grad(t.region==='domestic'?'KR':t.country),tot=tripTotal(t);return `<div class="swr ht${HEDIT?' open':''}" data-id="${t.id}"><div class="swa one"><button type="button" class="sw-d" data-a="tripdel" data-id="${t.id}" aria-label="${esc(t.title)} 삭제" ${HEDIT?'':'tabindex="-1"'}>${ic('trash')}<span>삭제</span></button></div><button class="hr" ${HEDIT?'style="width:calc(100% - 84px)"':'data-a="open"'} data-id="${t.id}"><span class="hc" style="--c1:${g[0]};--c2:${g[1]}">${esc(short(t))}</span><span class="hm"><b>${esc(t.title)}</b><small>${md(t.start)} – ${md(t.end)} · ${nightsTxt(t)} · ${t.members.length}명</small></span><span class="hx">${badge(t)}${tot?`<small class="num-t">${won(tot)}</small>`:''}</span></button></div>`};
  const now=DB.trips.filter(t=>t.end>=td).sort((a,b)=>a.start<b.start?-1:1)[0];
  const yrs={};DB.trips.forEach(t=>{(yrs[t.start.slice(0,4)]=yrs[t.start.slice(0,4)]||[]).push(t)});
  const ys=Object.keys(yrs).sort((a,b)=>b-a),cy=td.slice(0,4);
@@ -778,8 +782,9 @@ function renderHome(){const td=today(),fold=SET.homeFold||{};
  app.innerHTML=`<div class="home"><div class="hbar"><div><small>여행노트 ${VER}</small><h1>나의 여행</h1></div><span style="display:flex"><button class="ib" data-a="favs" aria-label="즐겨찾기">${ic('star')}</button><button class="ib" data-a="settings" aria-label="설정">${ic('gear')}</button></span></div>
  ${now?`<button class="hnext" data-a="open" data-id="${now.id}" style="--c1:${grad(now.region==='domestic'?'KR':now.country)[0]};--c2:${grad(now.region==='domestic'?'KR':now.country)[1]}"><span><small>${td>=now.start?'여행 중':'다음 여행'}</small><b>${esc(now.title)}</b><em>${now.start.replace(/-/g,'.')} – ${md(now.end)} · ${nightsTxt(now)}</em></span><strong>${td<now.start?`D-${diffD(td,now.start)}`:`${diffD(now.start,td)+1}일차`}</strong></button>`:''}
  <div class="hact"><button class="newbtn" data-a="newtrip">${ic('plus')}새 여행</button><button class="newbtn" data-a="qrrecv">${ic('qr')}QR로 받기</button></div>
+ ${DB.trips.length?`<div class="hed"><span>${HEDIT?'지울 여행의 삭제를 누르세요':'여행을 왼쪽으로 밀면 삭제할 수 있습니다'}</span><button type="button" data-a="homeedit">${HEDIT?'완료':'편집'}</button></div>`:''}
  ${ys.map(sec).join('')}
- ${!DB.trips.length?'<div class="empty">첫 여행을 만들어 보세요.</div>':''}</div>`}
+ ${!DB.trips.length?'<div class="empty">첫 여행을 만들어 보세요.</div>':''}</div>`;if(!HEDIT)bindSwipe(app,'.hr',84)}
 
 /* ---------- 여행 화면 ---------- */
 function renderTrip(){const t=trip();
@@ -1579,8 +1584,8 @@ function chatRow(x,arch){const last=x.msgs[x.msgs.length-1];return `<div class="
 function chatListHtml(t){const act=t.chats.filter(x=>!x.arch).sort((a,b)=>b.at-a.at),arc=t.chats.filter(x=>x.arch).sort((a,b)=>b.at-a.at);
  return `${act.length?`<div class="grp gsw"><span>이전 대화 ${act.length}개 · 눌러서 이어 하기</span><small>← 밀어서 보관·삭제</small></div>${act.map(x=>chatRow(x,false)).join('')}`:''}
  ${arc.length?`<button type="button" class="grp archh" data-a="archfold">${ic('down')}<span>보관함 ${arc.length}개</span><i>${CHAT.archOpen?'접기':'펼치기'}</i></button>${CHAT.archOpen?arc.map(x=>chatRow(x,true)).join(''):''}`:''}`}
-function bindSwipe(el){const W=164;let openRow=null;const close=r=>{if(!r)return;const f=$('.chr',r);f.style.transition='transform .22s';f.style.transform='';r.classList.remove('open');if(openRow===r)openRow=null};
- $$('.swr',el).forEach(r=>{const f=$('.chr',r);let x0=0,y0=0,dx=0,drag=false,lock=null,base=0;
+function bindSwipe(el,fs='.chr',W=164){let openRow=null;const close=r=>{if(!r)return;const f=$(fs,r);f.style.transition='transform .22s';f.style.transform='';r.classList.remove('open');if(openRow===r)openRow=null};
+ $$('.swr',el).forEach(r=>{const f=$(fs,r);let x0=0,y0=0,dx=0,drag=false,lock=null,base=0;
   f.addEventListener('touchstart',e=>{const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;drag=true;lock=null;base=r.classList.contains('open')?-W:0;f.style.transition='none';if(openRow&&openRow!==r)close(openRow)},{passive:true});
   f.addEventListener('touchmove',e=>{if(!drag)return;const p=e.touches[0],mx=p.clientX-x0,my=p.clientY-y0;if(lock===null&&(Math.abs(mx)>8||Math.abs(my)>8))lock=Math.abs(mx)>Math.abs(my)?'x':'y';if(lock!=='x')return;e.preventDefault();dx=mx;const v=Math.max(-W-30,Math.min(0,base+dx));f.style.transform=`translateX(${v}px)`},{passive:false});
   f.addEventListener('touchend',()=>{if(!drag)return;drag=false;f.style.transition='transform .22s';if(lock!=='x')return;const v=base+dx;r.dataset.moved='1';setTimeout(()=>delete r.dataset.moved,350);if(v<-W/2){f.style.transform=`translateX(${-W}px)`;r.classList.add('open');openRow=r}else close(r)});
@@ -1781,6 +1786,7 @@ const A={
  addexp:()=>openExpense(),setimg:()=>settleImage(),exp:b=>openExpense(b.dataset.id),copyset:copySettle,
  edittrip:()=>openTripEdit(trip()),member:b=>openMember(b.dataset.id),
  exporttrip:()=>{const t=trip();download([t],`여행노트_${t.title.replace(/[^\w가-힣 .-]/g,'')}_${today()}.json`)},
+ homeedit:()=>{HEDIT=!HEDIT;renderHome()},tripdel:async b=>{const t=DB.trips.find(x=>x.id===b.dataset.id);if(!t)return;const n=[t.items.length&&`일정 ${t.items.length}개`,t.stays.length&&`숙소 ${t.stays.length}곳`,t.expenses.length&&`경비 ${t.expenses.length}건`].filter(Boolean).join(' · ');if(await ask(`「${t.title}」 여행을 삭제할까요?${n?` (${n} 포함)`:''}`)){DB.trips=DB.trips.filter(x=>x.id!==t.id);if(!DB.trips.length)HEDIT=false;save();renderHome();toast('여행을 삭제했습니다')}},
  deltrip:async()=>{const t=trip();if(await ask(`'${t.title}' 여행 전체를 삭제할까요?`)){DB.trips=DB.trips.filter(x=>x.id!==t.id);save();cur.tripId=null;render()}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('.sh-wrap'))return;const f=A[b.dataset.a];if(f){e.preventDefault();e.stopPropagation();f(b,e)}});

@@ -1,5 +1,5 @@
-// 여행노트 v3.5 오프라인 캐시 (앱 화면은 최신 우선, 라이브러리는 캐시 우선)
-const C='tripnote-v3.5';
+// 여행노트 v3.6 오프라인 캐시 (앱 화면은 최신 우선, 라이브러리는 캐시 우선)
+const C='tripnote-v3.6';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon-180.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);
