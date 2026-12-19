@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v4.7</title>
+<title>여행노트 v4.9</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -501,7 +501,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v4.7';
+const VER='v4.9';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -836,7 +836,8 @@ const FOL={last:null,t:0,skip:0};
 const folOn=()=>SET.mapFollow!==false;
 function cardPos(c){const t=trip();if(!t||!c)return null;const id=c.dataset.id;if(c.dataset.a==='stay'){const x=(t.stays||[]).find(y=>y.id===id);return has(x)?{la:x.lat,ln:x.lng,k:id}:null}
  const it=t.items.find(x=>x.id===id);if(!it)return null;if(it.type==='flight'){const to=c.classList.contains('arr'),ap=to?it.to:it.from;return has(ap)?{la:ap.lat,ln:ap.lng,k:id+(to?':to':':from')}:null}return has(it)?{la:it.lat,ln:it.lng,k:id}:null}
-function mapGo(la,ln){const m=MAP.m,e=MAP.e;try{if(e==='kakao'){if(m.getLevel()>5)m.setLevel(4,{animate:{duration:300}});m.panTo(new kakao.maps.LatLng(la,ln))}else if(e==='google'){if(m.getZoom()<14)m.setZoom(15);m.panTo({lat:la,lng:ln})}else m.flyTo([la,ln],Math.max(m.getZoom(),15),{duration:.6})}catch(_){ENG[e].focus(m,la,ln)}}
+/* 목록 따라가기 배율: 축척 막대 약 1km (카카오 7레벨 · 구글/OSM 13배율) */
+function mapGo(la,ln){const m=MAP.m,e=MAP.e;try{if(e==='kakao'){if(m.getLevel()!==7)m.setLevel(7,{animate:{duration:300}});m.panTo(new kakao.maps.LatLng(la,ln))}else if(e==='google'){if(m.getZoom()!==13)m.setZoom(13);m.panTo({lat:la,lng:ln})}else m.flyTo([la,ln],13,{duration:.6})}catch(_){ENG[e].focus(m,la,ln)}}
 function folMark(k){$$('.pin.on').forEach(x=>x.classList.remove('on'));$$('#plist .card.mapon').forEach(x=>x.classList.remove('mapon'));if(!k)return;const e=MAP.pins[k];if(e){const p=$('.pin',e);p&&p.classList.add('on');const w=e.parentElement;if(w)w.style.zIndex=9}
  const id=k.split(':')[0],to=k.endsWith(':to');const c=$$(`#plist .card[data-id="${id}"]`).find(x=>k.includes(':')?(x.classList.contains('arr')===to):true);c&&c.classList.add('mapon')}
 function folPick(){const el=$('#plist');if(!el||!MAP.ready||!folOn()||Date.now()<FOL.skip)return;
