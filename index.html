@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v6.3</title>
+<title>여행노트 v6.4</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -95,8 +95,8 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 /* v5.7 밀어서 삭제 */
 .ilist .card[data-a="item"]:not(.flight){touch-action:pan-y}
 .swc{position:relative;z-index:1}
-.swbg{position:absolute;left:0;right:0;border-radius:18px;background:#FFE3E3;color:#F04452;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;font-weight:800;font-size:15px;transition:background .15s,color .15s;z-index:0}
-.swbg span{display:flex;align-items:center;gap:6px}.swbg .ic{width:20px;height:20px}.swbg.go{background:#F04452;color:#fff}
+.swbg{position:absolute;left:auto;right:0;width:120px;border:0;border-radius:18px;background:#F04452;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding:0 0 0 24px;font-weight:800;font-size:14px;z-index:0}
+.swbg span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px}.swbg .ic{width:20px;height:20px}.swbg:active{background:#D63342}
 .vwl{display:flex;align-items:center;justify-content:flex-start;text-align:left;margin:14px 0 8px}.vwl small{color:var(--mute);font-weight:600;margin-left:4px}
 .vph{position:relative;aspect-ratio:1}.vph .vpi{width:100%;height:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--soft);display:block}.vph img{width:100%;height:100%;object-fit:cover;display:block}
 .vpx{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:17px;line-height:26px;padding:0;text-align:center}
@@ -599,7 +599,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v6.3';
+const VER='v6.4';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -814,7 +814,7 @@ function thin(p){if(p.length<=350)return p;const st=Math.ceil(p.length/350),o=[]
 function arc(a,b){const r=Math.PI/180,f1=a[0]*r,l1=a[1]*r,f2=b[0]*r,l2=b[1]*r;const d=2*Math.asin(Math.sqrt(Math.sin((f2-f1)/2)**2+Math.cos(f1)*Math.cos(f2)*Math.sin((l2-l1)/2)**2));if(d<1e-6)return[a,b];const o=[];for(let i=0;i<=48;i++){const t=i/48,A=Math.sin((1-t)*d)/Math.sin(d),B=Math.sin(t*d)/Math.sin(d);const x=A*Math.cos(f1)*Math.cos(l1)+B*Math.cos(f2)*Math.cos(l2),y=A*Math.cos(f1)*Math.sin(l1)+B*Math.cos(f2)*Math.sin(l2),z=A*Math.sin(f1)+B*Math.sin(f2);let lng=Math.atan2(y,x)/r;if(o.length){const pl=o[o.length-1][1];while(lng-pl>180)lng-=360;while(lng-pl<-180)lng+=360}o.push([Math.atan2(z,Math.sqrt(x*x+y*y))/r,lng])}return o}
 
 /* ---------- 공통 UI ---------- */
-let ut;function undoBar(m,fn){let e=$('#undob');if(!e){e=document.createElement('div');e.id='undob';e.className='undob';document.body.appendChild(e)}e.innerHTML=`<span>${esc(m)}</span><button type="button">되돌리기</button>`;e.classList.add('on');clearTimeout(ut);const hide=()=>e.classList.remove('on');ut=setTimeout(hide,5000);$('button',e).onclick=()=>{clearTimeout(ut);hide();fn()}}
+let ut;function undoBar(m,fn,ms=5000){let e=$('#undob');if(!e){e=document.createElement('div');e.id='undob';e.className='undob';document.body.appendChild(e)}e.innerHTML=`<span>${esc(m)}</span><button type="button">되돌리기</button>`;e.classList.add('on');clearTimeout(ut);const hide=()=>e.classList.remove('on');ut=setTimeout(hide,ms);$('button',e).onclick=()=>{clearTimeout(ut);hide();fn()}}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2300)}
 let updShown=false;
 async function checkUpdate(manual){if(location.protocol!=='https:'&&!manual)return;try{if(manual)toast('최신 버전을 확인하는 중…');const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VER='(v[\d.]+)'/);
@@ -935,22 +935,36 @@ const FOL={last:null,t:0,skip:0};
 const folOn=()=>SET.mapFollow!==false;
 function cardPos(c){const t=trip();if(!t||!c)return null;const id=c.dataset.id;if(c.dataset.a==='stay'){const x=(t.stays||[]).find(y=>y.id===id);return has(x)?{la:x.lat,ln:x.lng,k:id}:null}
  const it=t.items.find(x=>x.id===id);if(!it)return null;if(it.type==='flight'){const to=c.classList.contains('arr'),ap=to?it.to:it.from;return has(ap)?{la:ap.lat,ln:ap.lng,k:id+(to?':to':':from')}:null}return has(it)?{la:it.lat,ln:it.lng,k:id}:null}
-/* 목록 따라가기 배율: 축척 막대 약 1km (카카오 7레벨 · 구글/OSM 13배율) */
-function mapGo(la,ln){const m=MAP.m,e=MAP.e;try{if(e==='kakao'){if(m.getLevel()!==7)m.setLevel(7,{animate:{duration:300}});m.panTo(new kakao.maps.LatLng(la,ln))}else if(e==='google'){if(m.getZoom()!==13)m.setZoom(13);m.panTo({lat:la,lng:ln})}else m.flyTo([la,ln],13,{duration:.6})}catch(_){ENG[e].focus(m,la,ln)}}
+/* 목록 따라가기 배율: 기본 축척 약 2km(카카오 8레벨 · 구글/OSM 12배율). 다음 장소가 안 보이면 4km·8km…로 한 단계씩 넓힌다 */
+const FOLZ=6;
+function folView(a,b){const el=$('#map'),W=el?el.clientWidth:390,H=el?el.clientHeight:300,mx=Math.max(40,W/2-66),my=Math.max(36,H/2-62);
+ const ky=MAP.e==='kakao',cs=Math.cos(a.la*Math.PI/180),m0=ky?32:156543.03*cs/4096;
+ if(!b)return{la:a.la,ln:a.ln,k:0};
+ const cb=Math.cos((a.la+b.la)/2*Math.PI/180),dx=Math.abs(b.ln-a.ln)*111320*cb,dy=Math.abs(b.la-a.la)*(ky?111000:111320*cs/cb);
+ for(let k=0;k<=FOLZ;k++){const m=m0*2**k;if(dx<=mx*m&&dy<=my*m)return{la:a.la,ln:a.ln,k};if(dx<=2*mx*m&&dy<=2*my*m)return{la:(a.la+b.la)/2,ln:(a.ln+b.ln)/2,k}}
+ return{la:(a.la+b.la)/2,ln:(a.ln+b.ln)/2,k:FOLZ}}
+function mapGo(a,b){const m=MAP.m,e=MAP.e,v=folView(a,b),la=v.la,ln=v.ln;clearTimeout(FOL.fx);
+ try{if(e==='kakao'){const L=8+v.k,c=new kakao.maps.LatLng(la,ln),ch=m.getLevel()!==L;if(ch){m.setLevel(L,{animate:{duration:300}});
+    FOL.fx=setTimeout(()=>{if(MAP.m!==m)return;if(m.getLevel()!==L)m.setLevel(L);m.panTo(c)},340)}else m.panTo(c)}
+  else if(e==='google'){const z=12-v.k;if(m.getZoom()!==z)m.setZoom(z);m.panTo({lat:la,lng:ln})}
+  else m.flyTo([la,ln],12-v.k,{duration:.7})}catch(_){ENG[e].focus(m,a.la,a.ln)}}
 function hlRoute(k){if(!MAP.ready||!MAP.hlClear)return;MAP.hlClear();if(!k||k.includes(':'))return;const t=trip();if(!t)return;
  const it=t.items.find(x=>x.id===k),st=it?null:(t.stays||[]).find(x=>x.id===k);let L=[],col='#3182F6';
- if(it){L=legs(t,it.day);col=DC[it.day%DC.length]}else if(st){const d=cur.day>=0?cur.day:0;L=legs(t,d);col=DC[d%DC.length]}
+ if(it){L=legs(t,it.day);col=DC[it.day%DC.length]}else if(st){const at=FOL.at&&FOL.at.k===k?FOL.at:null;if(at&&at.end)return;const d=at?at.d:cur.day>=0?cur.day:0;L=legs(t,d);col=DC[d%DC.length]}
  const l=L.find(x=>!x.flight&&x.a&&((it&&x.a.item===it)||(st&&x.a.stay&&x.a.stay.id===st.id)));if(!l)return;
  const r=t.legs[l.ck];let p,dash=false;if(r&&r.p){p=dec(r.p);dash=!!r.ap}else{p=[[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]];dash=true}
  MAP.hl.push(ENG[MAP.e].line(MAP.m,p,'#fff',false,false,{w:10,op:.9,z:5}));MAP.hl.push(ENG[MAP.e].line(MAP.m,p,col,dash,false,{w:6,op:.95,z:6}));
  if(r){const mid=p[Math.floor(p.length/2)],m=MODES[l.mode]||MODES.car,e=document.createElement('div');e.className='pw';e.innerHTML=`<div class="rtl" style="--pc:${col}"><svg viewBox="0 0 24 24">${I[m[1]]}</svg>${fDur(r.t)} · ${fDist(r.d)}</div>`;MAP.hl.push(ENG[MAP.e].pin(MAP.m,mid[0],mid[1],e))}}
 function folMark(k){hlRoute(k);$$('.pin.on').forEach(x=>x.classList.remove('on'));$$('#plist .card.mapon').forEach(x=>x.classList.remove('mapon'));if(!k)return;const e=MAP.pins[k];if(e){const p=$('.pin',e);p&&p.classList.add('on');const w=e.parentElement;if(w)w.style.zIndex=9}
- const id=k.split(':')[0],to=k.endsWith(':to');const c=$$(`#plist .card[data-id="${id}"]`).find(x=>k.includes(':')?(x.classList.contains('arr')===to):true);c&&c.classList.add('mapon')}
+ const id=k.split(':')[0],to=k.endsWith(':to');const c=$$(`#plist .card[data-id="${id}"]`).find(x=>k.includes(':')?(x.classList.contains('arr')===to):!FOL.at||FOL.at.k!==k||!x.classList.contains('stay')||(cardDay(x)===FOL.at.d&&cardEnd(x)===FOL.at.end));c&&c.classList.add('mapon')}
+const cardDay=c=>{const d=c.closest('.day');return d?+d.dataset.d:0},cardEnd=c=>c.classList.contains('stay')&&!!(c.closest('.day')&&$('.ilist',c.closest('.day'))&&($('.ilist',c.closest('.day')).compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING));
 function folPick(){const el=$('#plist');if(!el||!MAP.ready||!folOn()||Date.now()<FOL.skip)return;
- if(el.scrollTop<12){if(FOL.last){FOL.last=null;folMark(null);if(MAP.all.length)MAP.fit(MAP.all)}return}
- const r=el.getBoundingClientRect(),y=r.top+Math.min(140,el.clientHeight*.3);let best=null,bd=1e9;
- $$('.card[data-a="item"],.card.stay',el).forEach(c=>{const b=c.getBoundingClientRect();if(b.bottom<r.top||b.top>r.bottom)return;const pos=cardPos(c);if(!pos)return;const d=b.top<=y&&b.bottom>=y?0:Math.min(Math.abs(b.top-y),Math.abs(b.bottom-y));if(d<bd){bd=d;best=pos}});
- if(!best||best.k===FOL.last)return;FOL.last=best.k;mapGo(best.la,best.ln);folMark(best.k)}
+ if(el.scrollTop<12){if(FOL.last){FOL.last=null;FOL.at=null;clearTimeout(FOL.fx);folMark(null);if(MAP.all.length)MAP.fit(MAP.all)}return}
+ const r=el.getBoundingClientRect(),y=r.top+Math.min(140,el.clientHeight*.3);let best=null,bd=1e9,bi=0;const cs=$$('.card[data-a="item"],.card.stay',el);
+ cs.forEach((c,i)=>{const b=c.getBoundingClientRect();if(b.bottom<r.top||b.top>r.bottom)return;const pos=cardPos(c);if(!pos)return;const d=b.top<=y&&b.bottom>=y?0:Math.min(Math.abs(b.top-y),Math.abs(b.bottom-y));if(d<bd){bd=d;best=pos;bi=i}});
+ if(!best)return;const at={k:best.k,d:cardDay(cs[bi]),end:cardEnd(cs[bi])};if(best.k===FOL.last&&FOL.at&&FOL.at.d===at.d&&FOL.at.end===at.end)return;
+ let nx=null;for(let i=bi+1;i<cs.length&&!nx;i++)nx=cardPos(cs[i]);
+ FOL.last=best.k;FOL.at=at;mapGo(best,nx);folMark(best.k)}
 function folBind(){const el=$('#plist');if(!el||el._fol)return;el._fol=1;el.addEventListener('scroll',()=>{clearTimeout(FOL.t);FOL.t=setTimeout(folPick,160)},{passive:true})}
 function pinTap(id){const c=$(`.it[data-id="${id}"]`);if(!c)return;FOL.skip=Date.now()+900;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 function focusItem(id,ap){const t=trip(),it=t.items.find(x=>x.id===id);if(!it||!MAP.ready)return;const p=it.type==='flight'?(ap==='to'?it.to:it.from):it;if(has(p)){ENG[MAP.e].focus(MAP.m,p.lat,p.lng);const k=it.type==='flight'?id+':'+(ap==='to'?'to':'from'):id;FOL.last=k;folMark(k)}}
@@ -1175,17 +1189,21 @@ function openView(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it)return
 function swDelete(id){const t=trip(),i=t.items.findIndex(x=>x.id===id);if(i<0)return;const it=t.items[i],ei=it.expId?t.expenses.findIndex(x=>x.id===it.expId):-1,ex=ei>=0?t.expenses[ei]:null;
  t.items.splice(i,1);if(ex)t.expenses.splice(ei,1);save();afterEdit();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
  undoBar(`「${it.name||'메모'}」 삭제${ex?' (연결 비용 포함)':''}`,()=>{const T=trip();T.items.splice(Math.min(i,T.items.length),0,it);if(ex)T.expenses.splice(Math.min(ei,T.expenses.length),0,ex);save();afterEdit();toast('되돌렸습니다')})}
-(()=>{let c=null,bg=null,x0=0,y0=0,dx=0,lock=null,W=0,sup=0;const DEL=96;
- const reset=(anim=true)=>{if(!c)return;const C=c,B=bg;C.style.transition=anim?'transform .22s':'none';C.style.transform='';setTimeout(()=>{B&&B.remove();C.style.transition='';C.classList.remove('swc')},anim?230:0);c=null;bg=null};
- document.addEventListener('touchstart',e=>{const k=e.target.closest('.ilist .card[data-a="item"]:not(.flight)');if(!k||e.touches.length!==1||e.target.closest('.grip,button:not(.card),a')||document.body.classList.contains('drg'))return;if(c)reset(false);c=k;const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=null;W=k.offsetWidth},{passive:true});
+(()=>{let c=null,bg=null,x0=0,y0=0,dx=0,lock=null,W=0,sup=0,op=null;const BW=96;
+ const back=(C,B,anim=true)=>{C.style.transition=anim?'transform .22s':'none';C.style.transform='';setTimeout(()=>{B&&B.remove();if(!op||op.C!==C){C.style.transition='';C.classList.remove('swc')}},anim?230:0)};
+ const reset=(anim=true)=>{if(!c)return;const C=c,B=bg;c=null;bg=null;back(C,B,anim)};
+ const shut=()=>{if(!op)return;const o=op;op=null;back(o.C,o.B)};
+ document.addEventListener('touchstart',e=>{if(op){if(op.B.contains(e.target))return;const mine=op.C.contains(e.target);shut();if(mine){sup=Date.now()+600;return}}
+  const k=e.target.closest('.ilist .card[data-a="item"]:not(.flight)');if(!k||e.touches.length!==1||e.target.closest('.grip,button:not(.card),a')||document.body.classList.contains('drg'))return;if(c)reset(false);c=k;const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=null;W=k.offsetWidth},{passive:true});
  document.addEventListener('touchmove',e=>{if(!c)return;const p=e.touches[0],mx=p.clientX-x0,my=p.clientY-y0;
-  if(lock===null&&(Math.abs(mx)>12||Math.abs(my)>10)){lock=mx<0&&Math.abs(mx)>Math.abs(my)*1.4?'x':'y';if(lock==='x'){const it=c.closest('.it');it.style.position='relative';bg=document.createElement('div');bg.className='swbg';bg.innerHTML=`<span>${ic('trash')}삭제</span>`;bg.style.top=c.offsetTop+'px';bg.style.height=c.offsetHeight+'px';it.insertBefore(bg,c);c.classList.add('swc');c.style.transition='none'}else{c=null;return}}
-  if(lock!=='x')return;e.preventDefault();dx=Math.min(0,mx);c.style.transform=`translateX(${dx}px)`;bg.classList.toggle('go',-dx>DEL)},{passive:false});
- const end=()=>{if(!c)return;if(lock!=='x'){c=null;return}sup=Date.now();if(-dx>DEL){const C=c,B=bg,id=C.dataset.id,it0=trip().items.find(x=>x.id===id);C.style.transition='transform .2s';C.style.transform=`translateX(${-Math.min(W*.45,160)}px)`;c=null;bg=null;
-  setTimeout(async()=>{const ok=await ask(`「${it0?it0.name||'메모':'이 항목'}」을(를) 일정에서 삭제할까요?`,'삭제',true,it0&&it0.expId?'연결된 비용도 함께 지워집니다. 지운 뒤 5초 안에 「되돌리기」로 살릴 수 있습니다.':'지운 뒤 5초 안에 「되돌리기」로 살릴 수 있습니다.');
-   if(ok){C.style.transform=`translateX(${-W-40}px)`;setTimeout(()=>swDelete(id),190)}else{C.style.transition='transform .22s';C.style.transform='';setTimeout(()=>{B&&B.remove();C.style.transition='';C.classList.remove('swc')},230)}},120)}else reset()};
+  if(lock===null&&(Math.abs(mx)>12||Math.abs(my)>10)){lock=mx<0&&Math.abs(mx)>Math.abs(my)*1.4?'x':'y';if(lock==='x'){const it=c.closest('.it');it.style.position='relative';$$('.swbg',it).forEach(b=>b.remove());bg=document.createElement('button');bg.type='button';bg.className='swbg';bg.setAttribute('aria-label','이 일정 삭제');bg.innerHTML=`<span>${ic('trash')}삭제</span>`;bg.style.top=c.offsetTop+'px';bg.style.height=c.offsetHeight+'px';it.insertBefore(bg,c);c.classList.add('swc');c.style.transition='none'}else{c=null;return}}
+  if(lock!=='x')return;e.preventDefault();dx=Math.max(-BW-34,Math.min(0,mx));c.style.transform=`translateX(${dx}px)`},{passive:false});
+ const end=()=>{if(!c)return;if(lock!=='x'){c=null;return}sup=Date.now()+450;if(-dx<BW/2)return reset();
+  const C=c,B=bg,id=C.dataset.id;c=null;bg=null;op={C,B};C.style.transition='transform .2s';C.style.transform=`translateX(${-BW}px)`;
+  B.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();if(!op||op.B!==B)return;op=null;C.style.transform=`translateX(${-W-40}px)`;setTimeout(()=>swDelete(id),190)})};
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',()=>reset());
- document.addEventListener('click',e=>{if(Date.now()-sup<450&&e.target.closest('.ilist .card')){e.preventDefault();e.stopPropagation()}},true)})();
+ document.addEventListener('scroll',e=>{if(op&&e.target&&e.target.id==='plist')shut()},true);
+ document.addEventListener('click',e=>{if(Date.now()<sup&&e.target.closest('.ilist .card')){e.preventDefault();e.stopPropagation()}},true)})();
 function daySelect(t,v,id='dsel'){let h=`<select class="in" id="${id}">`;for(let d=0;d<nDays(t);d++)h+=`<option value="${d}" ${d===v?'selected':''}>Day ${d+1} · ${mdw(dayDate(t,d))}</option>`;return h+'</select>'}
 
 /* ---------- 장소 편집 ---------- */
@@ -2585,7 +2603,7 @@ const A={
  speak:b=>{const t=trip(),c=t.chats.find(x=>x.id===CHAT.id),m=c&&c.msgs[+b.dataset.i];if(m)speak(m.x)},speakstop:()=>{try{speechSynthesis.cancel()}catch(e){}CHAT.speaking=false;const s=$('#spk');s&&s.remove()},chatweb:()=>{CHAT.web=!CHAT.web;rerenderAI()},aistop:()=>{if(AISTAT.ac){AISTAT.ac.user=true;AISTAT.ac.abort()}AISTAT.cancel&&AISTAT.cancel()},airetry:()=>{const t=trip(),c=t&&t.chats.find(x=>x.id===CHAT.id);if(!c||CHAT.busy||!hasAI())return;while(c.msgs.length&&clFail(c.msgs[c.msgs.length-1]))c.msgs.pop();const u=[...c.msgs].reverse().find(m=>m.r==='user');if(u)chatRun(t,c,u.x)},chatloc:()=>{CHAT.loc=!CHAT.loc;rerenderAI();if(CHAT.loc)toast('보낼 때 현재 위치를 함께 알려 줍니다')},
  chatimg:()=>{const inp=photoInput(false);inp.multiple=false;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;const b=await shrink(f),k='m'+uid();await IDB.put(k,b);CHAT.pendImg=k;CHAT.draft=$('#cx')?.value||CHAT.draft;rerenderAI()},{once:true});inp.click()},chatimgx:()=>{CHAT.pendImg=null;rerenderAI()},
  chatarch:b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c){c.arch=true;save();rerenderAI();toast('보관함으로 옮겼습니다')}},chatunarch:b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c){c.arch=false;save();rerenderAI();toast('대화 목록으로 꺼냈습니다')}},archfold:()=>{CHAT.archOpen=!CHAT.archOpen;rerenderAI()},
-  chatrm:async b=>{const t=trip(),c=t.chats.find(x=>x.id===b.dataset.id);if(c&&await ask(`'${c.title}' 대화를 삭제할까요?`)){t.chats=t.chats.filter(x=>x.id!==c.id);save();rerenderAI();toast('대화를 삭제했습니다')}else rerenderAI()},
+  chatrm:b=>{const t=trip(),i=t.chats.findIndex(x=>x.id===b.dataset.id);if(i<0)return rerenderAI();const c=t.chats[i];t.chats.splice(i,1);save();rerenderAI();undoBar(`「${c.title}」 대화 삭제`,()=>{if(t.chats.some(x=>x.id===c.id))return;t.chats.splice(Math.min(i,t.chats.length),0,c);save();if(cur.tripId===t.id&&cur.tab==='ai')rerenderAI();toast('되돌렸습니다')})},
   chatdel:async()=>{const t=trip();if(await ask('이 대화를 삭제할까요?')){t.chats=t.chats.filter(c=>c.id!==CHAT.id);CHAT.id=null;save();renderTrip()}},
  addmenu:b=>addMenu(b.dataset.d!=null?+b.dataset.d:null),addplace:b=>openSearch({kind:'place',day:+b.dataset.d}),addflight:b=>openFlight(null,+b.dataset.d),addmemo:b=>openMemo(null,+b.dataset.d),
  item:b=>{if(b.matches('.ilist .card:not(.flight)'))return openView(b.dataset.id);openItem(b.dataset.id)},focus:b=>focusItem(b.dataset.id,b.dataset.ap),noop:()=>{},
@@ -2595,7 +2613,7 @@ const A={
  addexp:()=>openExpense(),setimg:()=>settleImage(),exp:b=>openExpense(b.dataset.id),copyset:copySettle,pers:b=>openPers(b.dataset.id),fundin:b=>openFund(null,b&&b.dataset.per?+b.dataset.per:0),fundedit:b=>openFund(b.dataset.id),supin:()=>openSup(null),supedit:b=>openSup(b.dataset.id),exv:b=>{cur.exv=b.dataset.v;renderTrip()},
  edittrip:()=>openTripEdit(trip()),member:b=>openMember(b.dataset.id),
  exporttrip:()=>{const t=trip();download([t],`여행노트_${t.title.replace(/[^\w가-힣 .-]/g,'')}_${today()}.json`)},
- cardmake:b=>cardMake(b),refpaste:()=>refPaste(),refmanual:()=>refManual(),refhelp:()=>refHelp(),refopen:b=>refOpen(b.dataset.id),refday:b=>{REF.day=b.dataset.d===''?null:+b.dataset.d;renderRef($('#tmain'))},homeedit:()=>{HEDIT=!HEDIT;renderHome()},tripdel:async b=>{const t=DB.trips.find(x=>x.id===b.dataset.id);if(!t)return;const n=[t.items.length&&`일정 ${t.items.length}개`,t.stays.length&&`숙소 ${t.stays.length}곳`,t.expenses.length&&`경비 ${t.expenses.length}건`,t.refs.length&&`영상 ${t.refs.length}개`].filter(Boolean).join(' · ');if(await ask(`「${t.title}」 여행을 삭제할까요?${n?` (${n} 포함)`:''}`)){DB.trips=DB.trips.filter(x=>x.id!==t.id);if(!DB.trips.length)HEDIT=false;save();renderHome();toast('여행을 삭제했습니다')}},
+ cardmake:b=>cardMake(b),refpaste:()=>refPaste(),refmanual:()=>refManual(),refhelp:()=>refHelp(),refopen:b=>refOpen(b.dataset.id),refday:b=>{REF.day=b.dataset.d===''?null:+b.dataset.d;renderRef($('#tmain'))},homeedit:()=>{HEDIT=!HEDIT;renderHome()},tripdel:b=>{const i=DB.trips.findIndex(x=>x.id===b.dataset.id);if(i<0)return;const t=DB.trips[i];DB.trips.splice(i,1);const he=HEDIT;if(!DB.trips.length)HEDIT=false;save();renderHome();undoBar(`「${t.title}」 여행 삭제`,()=>{if(DB.trips.some(x=>x.id===t.id))return;DB.trips.splice(Math.min(i,DB.trips.length),0,t);if(he&&!cur.tripId)HEDIT=he;save();if(!cur.tripId)renderHome();toast('되돌렸습니다')},8000)},
  deltrip:async()=>{const t=trip();if(await ask(`'${t.title}' 여행 전체를 삭제할까요?`)){DB.trips=DB.trips.filter(x=>x.id!==t.id);save();cur.tripId=null;render()}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.closest('.sh-wrap'))return;const f=A[b.dataset.a];if(f){e.preventDefault();e.stopPropagation();f(b,e)}});
