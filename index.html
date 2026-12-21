@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v6.0</title>
+<title>여행노트 v6.1</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -123,6 +123,12 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 .vxh .vxc{margin-left:auto}.vxh .vop+.vxc{margin-left:6px}
 .vpm{position:absolute;left:5px;bottom:5px;height:24px;border-radius:8px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700;padding:0 8px}
 .res.cur{border-color:var(--pri);background:var(--pris)}.curb{font-style:normal;font-size:11.5px;color:var(--pri);margin-left:4px}
+
+/* v6.1 지도 경로 */
+.pin .ptm{position:absolute;bottom:100%;margin-bottom:3px;white-space:nowrap;background:var(--pc);color:#fff;font:800 10.5px/1 "Pretendard Variable",Pretendard,-apple-system,sans-serif;padding:3px 6px;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pin.vis .ptm{background:#0A9F6E}
+.rtl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;background:#fff;color:#191F28;border:2px solid var(--pc);font:800 12px/1 "Pretendard Variable",Pretendard,-apple-system,sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
+.rtl svg{width:14px;height:14px;stroke:var(--pc);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -590,7 +596,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v6.0';
+const VER='v6.1';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -872,34 +878,35 @@ async function routeFetch(l,prov){const a=l.a,b=l.b,dd=hav([a.lat,a.lng],[b.lat,
  const base=mode==='walk'?'https://routing.openstreetmap.de/routed-foot':'https://routing.openstreetmap.de/routed-car';
  const r=await fetch(`${base}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);const j=await r.json();const rt=j.routes&&j.routes[0];if(!rt)throw new Error('osrm');
  return{d:rt.distance,t:rt.duration,p:enc(thin(rt.geometry.coordinates.map(c=>[c[1],c[0]])))}}
-function updLeg(t,ck){if(t.id!==cur.tripId)return;$$('[data-ck]').forEach(e=>{if(e.dataset.ck!==ck)return;const d=+e.dataset.d,l=legs(t,d).find(x=>x.ck===ck);if(l)e.innerHTML=legTxt(l,t.legs[ck])});$$('[data-dsum]').forEach(e=>e.textContent=daySum(t,+e.dataset.dsum))}
+function updLeg(t,ck){if(t.id!==cur.tripId)return;if(FOL.last&&MAP.ready)setTimeout(()=>hlRoute(FOL.last),0);$$('[data-ck]').forEach(e=>{if(e.dataset.ck!==ck)return;const d=+e.dataset.d,l=legs(t,d).find(x=>x.ck===ck);if(l)e.innerHTML=legTxt(l,t.legs[ck])});$$('[data-dsum]').forEach(e=>e.textContent=daySum(t,+e.dataset.dsum))}
 
 /* ---------- 지도 엔진 ---------- */
 const ENG={
  kakao:{label:'카카오맵',
   make(el,c){const m=new kakao.maps.Map(el,{center:new kakao.maps.LatLng(c[0],c[1]),level:Math.max(1,Math.min(14,20-c[2]))});m.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.TOPRIGHT);return m},
   pin(m,la,ln,el){const o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(la,ln),content:el,xAnchor:0,yAnchor:0,zIndex:3,clickable:true});o.setMap(m);return o},
-  line(m,p,c,dash,th){const o=new kakao.maps.Polyline({path:p.map(x=>new kakao.maps.LatLng(x[0],x[1])),strokeWeight:th?4:6,strokeColor:c,strokeOpacity:dash?.75:.9,strokeStyle:dash?'shortdash':'solid'});o.setMap(m);return o},
+  line(m,p,c,dash,th,o2){o2=o2||{};const o=new kakao.maps.Polyline({path:p.map(x=>new kakao.maps.LatLng(x[0],x[1])),strokeWeight:o2.w||(th?4:6),strokeColor:c,strokeOpacity:o2.op||(dash?.75:.9),zIndex:o2.z||1,strokeStyle:dash?'shortdash':'solid'});o.setMap(m);return o},
   rm(o){o.setMap(null)},fit(m,p){const b=new kakao.maps.LatLngBounds();p.forEach(x=>b.extend(new kakao.maps.LatLng(x[0],x[1])));m.setBounds(b,70,50,40,50)},
   focus(m,la,ln){m.setLevel(4);m.panTo(new kakao.maps.LatLng(la,ln))},relayout(m){m.relayout()}},
  google:{label:'Google 지도',
   make(el,c){return new google.maps.Map(el,{center:{lat:c[0],lng:c[1]},zoom:c[2],disableDefaultUI:true,zoomControl:true,gestureHandling:'greedy',clickableIcons:false})},
   pin(m,la,ln,el){const P=gPin();const o=new P(new google.maps.LatLng(la,ln),el);o.setMap(m);return o},
-  line(m,p,c,dash,th){return new google.maps.Polyline({map:m,path:p.map(x=>({lat:x[0],lng:x[1]})),strokeColor:c,strokeOpacity:dash?0:.9,strokeWeight:th?4:6,icons:dash?[{icon:{path:'M 0,-1 0,1',strokeOpacity:.9,strokeColor:c,scale:3},offset:'0',repeat:'12px'}]:null})},
+  line(m,p,c,dash,th,o2){o2=o2||{};return new google.maps.Polyline({map:m,path:p.map(x=>({lat:x[0],lng:x[1]})),strokeColor:c,strokeOpacity:dash?0:(o2.op||.9),strokeWeight:o2.w||(th?4:6),zIndex:o2.z||1,icons:dash?[{icon:{path:'M 0,-1 0,1',strokeOpacity:o2.op||.9,strokeColor:c,scale:3},offset:'0',repeat:'12px'}]:null})},
   rm(o){o.setMap(null)},fit(m,p){const b=new google.maps.LatLngBounds();p.forEach(x=>b.extend({lat:x[0],lng:x[1]}));m.fitBounds(b,56)},
   focus(m,la,ln){m.panTo({lat:la,lng:ln});m.setZoom(15)},relayout(){}},
  leaflet:{label:'무료 지도(OSM)',
   make(el,c){const m=L.map(el,{zoomControl:false,attributionControl:true}).setView([c[0],c[1]],c[2]);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(m);L.control.zoom({position:'topright'}).addTo(m);return m},
   pin(m,la,ln,el){return L.marker([la,ln],{icon:L.divIcon({html:el,className:'lpin',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(m)},
-  line(m,p,c,dash,th){return L.polyline(p,{color:c,weight:th?4:6,opacity:dash?.8:.9,dashArray:dash?'1 11':null,lineCap:'round'}).addTo(m)},
+  line(m,p,c,dash,th,o2){o2=o2||{};return L.polyline(p,{color:c,weight:o2.w||(th?4:6),opacity:o2.op||(dash?.8:.9),dashArray:dash?'1 11':null,lineCap:'round'}).addTo(m)},
   rm(o){o.remove()},fit(m,p){m.fitBounds(p,{padding:[50,50],maxZoom:15})},
   focus(m,la,ln){m.setView([la,ln],15,{animate:true})},relayout(m){m.invalidateSize()}}
 };
 let GP;function gPin(){if(GP)return GP;GP=class extends google.maps.OverlayView{constructor(p,el){super();this.p=p;this.el=el}onAdd(){this.el.style.position='absolute';this.getPanes().overlayMouseTarget.appendChild(this.el);google.maps.OverlayView.preventMapHitsAndGesturesFrom(this.el)}draw(){const q=this.getProjection().fromLatLngToDivPixel(this.p);if(q){this.el.style.left=q.x+'px';this.el.style.top=q.y+'px'}}onRemove(){this.el.remove()}};return GP}
 const MAP={e:null,m:null,objs:[],ready:false,pins:{},all:[],
- clear(){this.objs.forEach(o=>{try{ENG[this.e].rm(o)}catch(_){}});this.objs=[];this.pins={};this.all=[]},
+ clear(){this.hlClear&&this.hlClear();this.objs.forEach(o=>{try{ENG[this.e].rm(o)}catch(_){}});this.objs=[];this.pins={};this.all=[]},
  pin(la,ln,el,fn){el.addEventListener('click',ev=>{ev.stopPropagation();fn()});this.objs.push(ENG[this.e].pin(this.m,la,ln,el))},
- line(p,c,d,th){this.objs.push(ENG[this.e].line(this.m,p,c,d,th))},
+ line(p,c,d,th,o2){const x=ENG[this.e].line(this.m,p,c,d,th,o2);this.objs.push(x);return x},
+ hl:[],hlClear(){this.hl.forEach(o=>{try{ENG[this.e].rm(o)}catch(_){}});this.hl=[]},
  fit(p){if(!p.length)return;if(p.length===1)return ENG[this.e].focus(this.m,p[0][0],p[0][1]);ENG[this.e].fit(this.m,p)}};
 function loadKakao(){if(window.kakao&&kakao.maps&&kakao.maps.Map)return Promise.resolve();return timeout(new Promise((res,rej)=>{const s=document.createElement('script');s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(SET.kakaoJs)}&libraries=services&autoload=false`;s.onload=()=>{if(window.kakao&&kakao.maps)kakao.maps.load(res);else rej()};s.onerror=rej;document.head.appendChild(s)}),10000)}
 function loadGoogle(){if(window.google&&google.maps&&google.maps.Map)return Promise.resolve();return timeout(new Promise((res,rej)=>{window.__gmcb=res;window.gm_authFailure=()=>{GFAIL=true;toast('Google 지도 키를 확인해 주세요. 무료 지도로 전환합니다.');if(cur.tab==='plan'&&trip())initMap()};const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(SET.google)}&v=weekly&language=ko&region=KR&loading=async&callback=__gmcb`;s.onerror=rej;document.head.appendChild(s)}),12000)}
@@ -911,12 +918,12 @@ async function initMap(){const t=trip();const el=$('#map');if(!t||!el)return;MAP
  if(!document.body.contains(el))return;el.innerHTML='';const fresh=document.createElement('div');fresh.style.cssText='position:absolute;inset:0';el.appendChild(fresh);
  const cc=t.region==='domestic'?CTY.KR.c:(CTY[t.country]||CTY.ETC).c;
  MAP.e=e;MAP.m=ENG[e].make(fresh,cc);MAP.ready=true;$('#eng').textContent=ENG[e].label;drawMap(true)}
-function pinEl(kind,txt,col,label){const w=document.createElement('div');w.className='pw';w.innerHTML=`<div class="pin ${kind}" style="--pc:${col}"><div class="pc">${kind==='n'?esc(txt):kind==='s'?`<svg viewBox="0 0 24 24">${I.bed}</svg>`:`<svg viewBox="0 0 24 24">${I.plane}</svg>`}</div>${label?`<div class="pl">${esc(label)}</div>`:''}</div>`;return w}
+function pinEl(kind,txt,col,label,tm,vis){const w=document.createElement('div');w.className='pw';w.innerHTML=`<div class="pin ${kind}${vis?' vis':''}" style="--pc:${col}">${tm?`<div class="ptm">${vis?'✓ ':''}${esc(tm)}</div>`:''}<div class="pc">${kind==='n'?esc(txt):kind==='s'?`<svg viewBox="0 0 24 24">${I.bed}</svg>`:`<svg viewBox="0 0 24 24">${I.plane}</svg>`}</div>${label?`<div class="pl">${esc(label)}</div>`:''}</div>`;return w}
 function drawMap(fit){if(!MAP.ready)return;const t=trip();if(!t)return;MAP.clear();const days=cur.day<0?[...Array(nDays(t)).keys()]:[cur.day],pts=[],seen=new Set(),lab=cur.day>=0;
  for(const d of days){const col=DC[d%DC.length];
-  for(const l of legs(t,d)){let p,dash=false;if(l.flight){p=arc([l.a.lat,l.a.lng],[l.b.lat,l.b.lng]);dash=true}else{const r=t.legs[l.ck];if(r&&r.p){p=dec(r.p);dash=!!r.ap}else{p=[[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]];dash=true}}MAP.line(p,col,dash,l.mode==='walk')}
+  for(const l of legs(t,d)){if(l.flight){MAP.line(arc([l.a.lat,l.a.lng],[l.b.lat,l.b.lng]),col,true,false,{w:2.5,op:.6});continue}MAP.line([[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]],col,false,true,{w:2.5,op:.55})}
   dayItems(t,d).forEach(it=>{if(it.type==='flight'&&it.plus&&has(it.from)&&has(it.to))MAP.line(arc([it.from.lat,it.from.lng],[it.to.lat,it.to.lng]),col,true,false)});
-  let n=0;for(const it of dayItems(t,d)){if(it.type==='place'){n++;if(has(it)){const id=it.id,e=pinEl('n',n,col,lab?it.name:'');MAP.pins[id]=e;MAP.pin(it.lat,it.lng,e,()=>pinTap(id));pts.push([it.lat,it.lng])}}
+  let n=0;for(const it of dayItems(t,d)){if(it.type==='place'){n++;if(has(it)){const id=it.id,V=visitOf(t,it),e=pinEl('n',n,col,lab?it.name:'',(V.on&&V.time)||it.time||'',V.on);MAP.pins[id]=e;MAP.pin(it.lat,it.lng,e,()=>pinTap(id));pts.push([it.lat,it.lng])}}
    if(it.type==='flight')[['from',it.from],['to',it.to]].forEach(([k,ap])=>{if(has(ap)){const id=it.id,e=pinEl('f','',col,lab?ap.iata:'');MAP.pins[id+':'+k]=e;MAP.pin(ap.lat,ap.lng,e,()=>pinTap(id));pts.push([ap.lat,ap.lng])}})}
   (t.photos||[]).filter(p=>p.day===d&&has(p)).forEach(p=>{const w=document.createElement('div');w.className='pw';w.innerHTML=`<div class="ppin"><img alt=""></div>`;purl(p.id).then(u=>{const im=w.querySelector('img');if(im&&u)im.src=u});const id=p.id;MAP.pin(p.lat,p.lng,w,()=>photoView(id));pts.push([p.lat,p.lng])});
   for(const s of[stayStart(t,d),stayEnd(t,d)])if(has(s)&&!seen.has(s.id)){seen.add(s.id);const id=s.id,e=pinEl('s','','#191F28',lab?s.name:'');MAP.pins[id]=e;MAP.pin(s.lat,s.lng,e,()=>openStay(id));pts.push([s.lat,s.lng])}}
@@ -927,7 +934,14 @@ function cardPos(c){const t=trip();if(!t||!c)return null;const id=c.dataset.id;i
  const it=t.items.find(x=>x.id===id);if(!it)return null;if(it.type==='flight'){const to=c.classList.contains('arr'),ap=to?it.to:it.from;return has(ap)?{la:ap.lat,ln:ap.lng,k:id+(to?':to':':from')}:null}return has(it)?{la:it.lat,ln:it.lng,k:id}:null}
 /* 목록 따라가기 배율: 축척 막대 약 1km (카카오 7레벨 · 구글/OSM 13배율) */
 function mapGo(la,ln){const m=MAP.m,e=MAP.e;try{if(e==='kakao'){if(m.getLevel()!==7)m.setLevel(7,{animate:{duration:300}});m.panTo(new kakao.maps.LatLng(la,ln))}else if(e==='google'){if(m.getZoom()!==13)m.setZoom(13);m.panTo({lat:la,lng:ln})}else m.flyTo([la,ln],13,{duration:.6})}catch(_){ENG[e].focus(m,la,ln)}}
-function folMark(k){$$('.pin.on').forEach(x=>x.classList.remove('on'));$$('#plist .card.mapon').forEach(x=>x.classList.remove('mapon'));if(!k)return;const e=MAP.pins[k];if(e){const p=$('.pin',e);p&&p.classList.add('on');const w=e.parentElement;if(w)w.style.zIndex=9}
+function hlRoute(k){if(!MAP.ready||!MAP.hlClear)return;MAP.hlClear();if(!k||k.includes(':'))return;const t=trip();if(!t)return;
+ const it=t.items.find(x=>x.id===k),st=it?null:(t.stays||[]).find(x=>x.id===k);let L=[],col='#3182F6';
+ if(it){L=legs(t,it.day);col=DC[it.day%DC.length]}else if(st){const d=cur.day>=0?cur.day:0;L=legs(t,d);col=DC[d%DC.length]}
+ const l=L.find(x=>!x.flight&&x.a&&((it&&x.a.item===it)||(st&&x.a.stay&&x.a.stay.id===st.id)));if(!l)return;
+ const r=t.legs[l.ck];let p,dash=false;if(r&&r.p){p=dec(r.p);dash=!!r.ap}else{p=[[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]];dash=true}
+ MAP.hl.push(ENG[MAP.e].line(MAP.m,p,'#fff',false,false,{w:10,op:.9,z:5}));MAP.hl.push(ENG[MAP.e].line(MAP.m,p,col,dash,false,{w:6,op:.95,z:6}));
+ if(r){const mid=p[Math.floor(p.length/2)],m=MODES[l.mode]||MODES.car,e=document.createElement('div');e.className='pw';e.innerHTML=`<div class="rtl" style="--pc:${col}"><svg viewBox="0 0 24 24">${I[m[1]]}</svg>${fDur(r.t)} · ${fDist(r.d)}</div>`;MAP.hl.push(ENG[MAP.e].pin(MAP.m,mid[0],mid[1],e))}}
+function folMark(k){hlRoute(k);$$('.pin.on').forEach(x=>x.classList.remove('on'));$$('#plist .card.mapon').forEach(x=>x.classList.remove('mapon'));if(!k)return;const e=MAP.pins[k];if(e){const p=$('.pin',e);p&&p.classList.add('on');const w=e.parentElement;if(w)w.style.zIndex=9}
  const id=k.split(':')[0],to=k.endsWith(':to');const c=$$(`#plist .card[data-id="${id}"]`).find(x=>k.includes(':')?(x.classList.contains('arr')===to):true);c&&c.classList.add('mapon')}
 function folPick(){const el=$('#plist');if(!el||!MAP.ready||!folOn()||Date.now()<FOL.skip)return;
  if(el.scrollTop<12){if(FOL.last){FOL.last=null;folMark(null);if(MAP.all.length)MAP.fit(MAP.all)}return}
