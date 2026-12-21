@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v5.5</title>
+<title>여행노트 v5.6</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -555,7 +555,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v5.5';
+const VER='v5.6';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -937,7 +937,7 @@ function renderList(){const t=trip(),el=$('#plist');if(!el)return;const days=cur
  if(autoLink(t))save();const RT=hasAI()?rcpTodo(t):[];
  el.innerHTML=(t.sample?'<div class="note">예시 여행입니다. 자유롭게 고치거나 「여행 정보」에서 삭제할 수 있습니다.</div>':'')+(RT.length?`<div class="rcpb"><span class="sci">${ic('cam')}</span><span class="rcpt"><b>등록된 영수증 ${RT.length}건</b><small>결제 시각·금액을 읽어 방문한 곳에 채웁니다</small></span><button class="btn sm" data-a="rcpfill">채우기</button></div>`:'')+days.map(d=>dayBlock(t,d)).join('');el.scrollTop=st;
  fillThumbs(el);
- if(window.Sortable)$$('.ilist',el).forEach(l=>Sortable.create(l,{handle:'.grip',group:'days',animation:150,ghostClass:'ghost',chosenClass:'chosen',forceFallback:true,fallbackClass:'dragc',fallbackOnBody:true,scroll:true,scrollSensitivity:110,scrollSpeed:16,bubbleScroll:true,onStart:()=>{document.body.classList.add('drg');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},onEnd:e=>{document.body.classList.remove('drg');reorder(e)}}));
+ if(window.Sortable)$$('.ilist',el).forEach(l=>Sortable.create(l,{handle:'.grip',group:'days',animation:220,ghostClass:'ghost',chosenClass:'chosen',forceFallback:true,fallbackClass:'dragc',fallbackOnBody:true,fallbackTolerance:4,swapThreshold:.55,scroll:true,scrollSensitivity:56,scrollSpeed:5,bubbleScroll:false,onStart:()=>{document.body.classList.add('drg');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},onEnd:e=>{document.body.classList.remove('drg');reorder(e)}}));
  queueLegs(t,days)}
 function legRow(t,l,d){return `<div class="leg"><div class="rail"></div><button class="lp" data-a="legmode" data-k="${esc(l.mk)}" data-ck="${esc(l.ck)}" data-d="${d}">${legTxt(l,t.legs[l.ck])}</button></div>`}
 function dayBlock(t,d){const col=DC[d%DC.length],L=legs(t,d),into={};L.forEach(l=>into[l.b.k]=l);const s0=stayStart(t,d),s1=stayEnd(t,d),its=dayItems(t,d);let n=0;
