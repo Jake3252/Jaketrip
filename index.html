@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v6.2</title>
+<title>여행노트 v6.3</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -83,6 +83,9 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 .vwi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.vwi button{padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:1;background:var(--soft)}.vwi img{width:100%;height:100%;object-fit:cover;display:block}
 .vwt{text-align:left;white-space:pre-wrap;line-height:1.6;font-size:15px;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:10px}
 .mm tr.mrow{cursor:pointer}.mm tr.mrow:active td{background:var(--soft)}.binc summary small{font-weight:500;color:var(--mute);margin-left:4px}
+.ldt{font-size:14.5px;font-weight:800;color:var(--ink);margin:18px 2px 8px}.ldt:first-of-type{margin-top:6px}.ldc{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}.ldh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ldh>i{width:32px;height:32px;border-radius:50%;background:var(--mc,#8B95A1);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px;flex:none}.ldh>b{flex:1;min-width:0;font-size:16px;font-weight:800}.ldh>span{font-size:13.5px;font-weight:800;padding:6px 10px;border-radius:10px;white-space:nowrap;background:var(--soft);color:var(--sub)}.ldh>span.g,.ldm.g{background:var(--greens);color:var(--green)}.ldh>span.r,.ldm.r{background:var(--reds);color:var(--red)}
+.ldr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 2px;font-size:14.5px}.ldr span{color:var(--sub);font-weight:600}.ldr b{font-weight:700;white-space:nowrap}.ldr.sum{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}.ldr.sum span{color:var(--ink);font-weight:800}.ldr.sum b{font-size:18px;font-weight:800}.ldr.sum.g b{color:var(--green)}.ldr.sum.r b{color:var(--red)}.ldm{border-radius:11px;padding:10px 12px;margin-top:8px;font-size:14.5px;font-weight:600}
+.ldd{margin-top:8px}.ldd summary{font-size:13.5px;font-weight:700;color:var(--pri);padding:8px 2px;cursor:pointer}.ldi{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 2px;font-size:14px}.ldi small{color:var(--mute);font-weight:600;font-size:12.5px}.ldi span{overflow-wrap:anywhere}.ldi b{font-weight:700;white-space:nowrap}
 .exv.two{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 4px}.pgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 4px 2px;font-size:13.5px;font-weight:800;color:var(--sub)}.pgh b{color:var(--text);font-weight:800;white-space:nowrap}.pedit{display:flex;flex-direction:column;gap:6px}
 
 /* v5.5 */
@@ -596,7 +599,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v6.2';
+const VER='v6.3';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1365,9 +1368,9 @@ function renderMoney(el){const t=trip(),S=settle(t);const max=Math.max(1,...Obje
   <div class="split2"><div><span>여행 전 준비</span><b class="num-t">${won(S.prep)}</b></div><div><span>여행 중</span><b class="num-t">${won(S.trip)}</b></div></div>
   ${Object.keys(S.cat).length?`<div class="bars">${Object.entries(S.cat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="bar" style="--cc:${ECATS[c]||'#8B95A1'}"><span>${esc(c)}</span><div class="tr"><i style="width:${(v/max*100).toFixed(1)}%"></i></div><b class="num-t">${won(v)}</b></div>`).join('')}</div>`:''}</section>
  <section class="card2"><div class="sec-h"><b>정산</b>${S.tf.length?`<button class="mini" data-a="copyset">${ic('copy')}글로 복사</button>`:''}</div>
-  ${t.members.length?`<table class="mt"><thead><tr><th>이름</th><th>낸 돈</th><th>부담액</th><th>정산</th></tr></thead><tbody>${S.bal.map(x=>`<tr><td>${esc(x.m.name)}${x.hold?'<small class="hd">총무</small>':''}</td><td>${won(x.paid)}</td><td>${won(x.owe)}${Math.abs(x.hold)>.5?`<small class="hd2">${x.hold>0?'남은 공금':'공금 부족'} ${won(Math.abs(x.hold))} ${x.hold>0?'포함':'차감'}</small>`:''}</td><td class="${x.b>.5?'pos':x.b<-.5?'neg':''}">${x.b>.5?'+'+won(x.b):x.b<-.5?'−'+won(-x.b):'0원'}</td></tr>`).join('')}</tbody></table>`:''}
-  ${S.tf.length?S.tf.map(f=>`<div class="tf"><span>${esc(f.from.name)}<em>→</em>${esc(f.to.name)}</span><b>${won(f.a)}</b></div>`).join(''):`<div class="done">${t.expenses.length||F.on?'모두 정산되었습니다. 보낼 돈이 없습니다.':'경비를 입력하면 누가 누구에게 얼마를 보내면 되는지 자동 계산됩니다.'}</div>`}
-  <div class="hint">초록색(+)은 돌려받을 돈, 빨간색(−)은 보내야 할 돈입니다.${F.on?' 「낸 돈」에는 회비가 들어가고, 총무의 「부담액」에는 돌려줄 남은 공금이 들어갑니다.':''}${S.ptotal?' 개인 비용은 단체 정산에서 빠집니다(남이 대신 낸 개인 비용만 갚도록 들어감).':''}</div>${gex.length||F.on?`<button class="btn" data-a="setimg" style="width:100%;margin-top:14px">${ic('down')}정산표 이미지 만들기 (카톡·사진첩)</button>`:''}</section>
+  ${S.tf.length?`<div class="ldt">① 이렇게 보내면 끝</div>${S.tf.map(f=>`<div class="tf"><span>${esc(f.from.name)}<em>→</em>${esc(f.to.name)}</span><b>${won(f.a)}</b></div>`).join('')}`:`<div class="done">${t.expenses.length||F.on?'모두 정산되었습니다. 보낼 돈이 없습니다.':'경비를 입력하면 누가 누구에게 얼마를 보내면 되는지 자동 계산됩니다.'}</div>`}
+  ${n&&(t.expenses.length||F.on)?`<div class="ldt">${S.tf.length?'② ':''}사람별 계산</div><div class="hint" style="margin:0 0 10px">비행기표·숙소처럼 <b>먼저 낸 돈(+)</b>에서 <b>내 몫(−)</b>을 뺀 금액입니다.</div>${[...S.bal].sort((a,b)=>b.b-a.b).map(x=>`<div class="ldc" style="--mc:${x.m.c}"><div class="ldh"><i>${esc(x.m.name.slice(0,1))}</i><b>${esc(x.m.name)}${x.m.id===(F.on?(F.holder||t.members[0]).id:'')?'<small class="hd">총무</small>':''}</b><span class="${resCls(x.b)}">${resTxt(x.b)}</span></div>${ledHtml(t,S,x)}</div>`).join('')}`:''}
+  ${F.on?'<div class="hint">총무가 가지고 있는 남은 공금은 나눠 돌려줄 돈이라 총무 계산에서 뺍니다.</div>':''}${gex.length||F.on?`<button class="btn" data-a="setimg" style="width:100%;margin-top:14px">${ic('down')}정산표 이미지 만들기 (카톡·사진첩)</button>`:''}</section>
  ${n&&t.expenses.length?`<section class="card2"><div class="sec-h"><b>개인별 총지출</b><small class="sech">공동 몫 + 각자 계산</small></div>${S.bal.map(x=>`<button class="prow" data-a="pers" data-id="${x.m.id}" style="--mc:${x.m.c}"><i>${esc(x.m.name.slice(0,1))}</i><div><b>${esc(x.m.name)}</b><small>공동 ${won(x.grp)}${x.per?`<br>개인 ${won(x.per)}`:''}</small></div><span class="num-t">${won(x.grp+x.per)}</span><span class="chev">${ic('chev')}</span></button>`).join('')}<div class="hint">이름을 누르면 그 사람의 지출 내역을 정리해 카톡 등으로 보낼 수 있습니다.</div></section>`:''}
  ${t.expenses.length?`<div class="exv" role="tablist">${[['all','전체',t.expenses.length],['grp','공동 경비',gex.length],['pers','각자 계산',pex.length]].map(([k,l,c])=>`<button type="button" class="${(cur.exv||'all')===k?'on':''}" data-a="exv" data-v="${k}">${l} <small>${c}</small></button>`).join('')}</div>`:''}
  ${(cur.exv||'all')==='all'&&t.expenses.length?`<div class="grp">최근 입력순 · ${t.expenses.length}건 <span style="font-weight:600">(방금 올린 것이 맨 위)</span></div>${[...t.expenses].sort(byR).map(row).join('')}`:''}
@@ -1379,8 +1382,27 @@ function renderMoney(el){const t=trip(),S=settle(t);const max=Math.max(1,...Obje
 function settleText(t){const S=settle(t),F=S.F;const L=[`[${t.title}] 정산 결과`,`공동 경비 ${won(S.total)} (1인 평균 ${won(S.total/Math.max(1,t.members.length))})`];
  if(F.on)L.push(`예산 ${won(F.inc)} (회비 ${won(F.inT)}${F.sup?` + 지원 ${won(F.sup)}`:''}) · 공금 사용 ${won(F.used)} · 공금 ${F.left<-.5?'부족 '+won(-F.left):'남은 돈 '+won(F.left)} (총무 ${F.holder?F.holder.name:(t.members[0]||{}).name||'-'})`);
  L.push('',...(S.tf.length?S.tf.map(f=>`· ${f.from.name} → ${f.to.name}  ${won(f.a)}`):['· 보낼 돈이 없습니다']));
- if(S.ptotal)L.push('','※ 개인 비용은 단체 정산에서 제외했습니다.');L.push('',`— 여행노트 ${VER}`);return L.join('\n')}
+ if(t.members.length&&(t.expenses.length||F.on)){L.push('','■ 사람별 계산 (먼저 낸 돈 − 내 몫)');[...S.bal].sort((a,b)=>b.b-a.b).forEach(x=>{const G=ledger(t,x);L.push(`[${x.m.name}] ${resTxt(x.b)}`);G.plus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,0)}`));G.minus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,1)}`))})}
+ if(S.ptotal)L.push('','※ 각자 쓴 개인 비용은 빠지고, 남이 대신 낸 것만 계산에 넣었습니다.');L.push('',`— 여행노트 ${VER}`);return L.join('\n')}
 function copySettle(){navigator.clipboard.writeText(settleText(trip())).then(()=>toast('정산 결과를 복사했습니다. 카톡에 붙여 넣으세요.'),()=>toast('복사하지 못했습니다'))}
+/* 정산 풀이: 먼저 낸 돈 − 써야 할 몫 = 받을 돈/보낼 돈 (settle()의 잔액과 항상 일치) */
+function ledger(t,x){const id=x.m.id,F=fundOf(t),bySort=L=>L.sort((a,b)=>byWhen(a.e,b.e));
+ const front=bySort(t.expenses.filter(e=>!isPers(e)&&e.payer===id).map(e=>({e,n:e.title,a:exK(e)}))),lent=bySort(t.expenses.filter(e=>isPers(e)&&e.payer===id&&ownerOf(t,e)!==id).map(e=>({e,n:`${e.secret?'비공개 항목':e.title} (${mName(t,ownerOf(t,e))} 개인)`,a:exK(e)}))),
+  debt=bySort(t.expenses.filter(e=>isPers(e)&&ownerOf(t,e)===id&&e.payer!==id).map(e=>({e,n:`${e.secret?'비공개 항목':e.title} (${e.payer===FUND?'공금':mName(t,e.payer)}${e.payer===FUND?'에서':'이(가)'} 냄)`,a:exK(e)}))),
+  fee=F.ins.filter(y=>(y.mids||[]).includes(id)).map(y=>({e:{date:y.date},n:y.memo||'회비',a:num(y.per)}));
+ const sum=L=>L.reduce((a,y)=>a+y.a,0),row=(l,a,items=[])=>({l,a,items});
+ const plus=[row('먼저 낸 공동 경비',x.pg,front),row('낸 회비',x.fin,fee),row('대신 내준 개인 비용',sum(lent),lent),row('지원·협찬 내 몫',x.sp)].filter(r=>Math.abs(r.a)>.5);
+ const minus=[row('공동 경비 내 몫',x.grp),row('남이 내준 내 개인 비용',sum(debt),debt),row(x.hold<0?'총무가 메운 공금 부족분':'가지고 있는 남은 공금',x.hold)].filter(r=>Math.abs(r.a)>.5);
+ return{plus,minus,p:plus.reduce((a,r)=>a+r.a,0),q:minus.reduce((a,r)=>a+r.a,0),b:x.b,items:plus.flatMap(r=>r.items)}}
+const sgn=(a,m)=>`${(m?-a:a)<0?'−':'+'}${won(Math.abs(a))}`;
+const resTxt=b=>b>.5?`받을 돈 ${won(b)}`:b<-.5?`보낼 돈 ${won(-b)}`:'정산 완료';
+const resCls=b=>b>.5?'g':b<-.5?'r':'z';
+function ledHtml(t,S,x){const G=ledger(t,x),mv=S.tf.filter(f=>f.from.id===x.m.id||f.to.id===x.m.id);
+ const li=(r,m)=>`<div class="ldr"><span>${esc(r.l)}</span><b class="num-t">${sgn(r.a,m)}</b></div>`;
+ return `<div class="ldg">${G.plus.length?G.plus.map(r=>li(r,0)).join(''):'<div class="ldr"><span>먼저 낸 돈</span><b class="num-t">0원</b></div>'}${G.minus.map(r=>li(r,1)).join('')}
+  <div class="ldr sum ${resCls(G.b)}"><span>${G.b>.5?'돌려받을 돈':G.b<-.5?'보내야 할 돈':'주고받을 돈'}</span><b class="num-t">${won(Math.abs(G.b)>.5?Math.abs(G.b):0)}</b></div></div>
+  ${mv.map(f=>`<div class="ldm ${f.to.id===x.m.id?'g':'r'}">${f.to.id===x.m.id?`<b>${esc(f.from.name)}</b>에게서 <b>${won(f.a)}</b> 받기`:`<b>${esc(f.to.name)}</b>에게 <b>${won(f.a)}</b> 보내기`}</div>`).join('')}
+  ${G.items.length?`<details class="ldd"><summary>먼저 낸 내역 ${G.items.length}건 보기</summary>${G.items.map(y=>`<div class="ldi"><small>${y.e.date?md(y.e.date):'–'}</small><span>${esc(y.n)}</span><b class="num-t">${won(y.a)}</b></div>`).join('')}</details>`:''}`}
 const byWhen=(a,b)=>{const k=e=>(e.date||'9999')+(e.time||'99:99'),x=k(a),y=k(b);return x<y?-1:x>y?1:(a.at||0)-(b.at||0)};
 function persGroups(t,rows,mode){const m=new Map();[...rows].sort((a,b)=>byWhen(a.e,b.e)).forEach(r=>{const k=mode==='cat'?(r.e.cat||'기타'):(r.e.date||'');if(!m.has(k))m.set(k,[]);m.get(k).push(r)});
  const g=[...m].map(([k,L])=>({k,L,sum:L.reduce((a,r)=>a+r.s,0),label:mode==='cat'?k:!k?'날짜 없음':mdw(k)+(k<t.start?' · 여행 전':k>t.end?' · 여행 후':` · Day ${diffD(t.start,k)+1}`)}));
@@ -1390,8 +1412,10 @@ function persText(t,id,mode='date'){const S=settle(t),b=S.bal.find(x=>x.m.id===i
  const ge=t.expenses.filter(e=>!isPers(e)).map(e=>({e,s:shareOf(e,id)})).filter(x=>x.s>=.5).sort((a,c)=>a.e.date<c.e.date?-1:1);
  const tf=S.tf.filter(f=>f.from.id===id||f.to.id===id);
  const L=[`[${t.title}] ${nm}님 지출 내역`,`${t.start.replace(/-/g,'.')} – ${t.end.replace(/-/g,'.')}`,'','■ 요약',`· 공동 경비 내 몫  ${won(b.grp)}`,`· 개인 지출  ${won(b.per-secK)}`,`· 내가 쓴 돈 합계  ${won(b.grp+b.per-secK)}`];
- if(S.F.on)L.push(`· 회비 낸 돈  ${won(b.fin)}`);if(b.sp>.5)L.push(`· 지원·협찬 내 몫  ${won(b.sp)}`);if(b.pg>.5)L.push(`· 공동 경비 대신 낸 돈  ${won(b.pg)}`);
- L.push(`· 정산  ${tf.length?tf.map(f=>f.from.id===id?`${f.to.name}에게 ${won(f.a)} 보내기`:`${f.from.name}에게 ${won(f.a)} 받기`).join(', '):'주고받을 돈 없음'}`);
+ const G=ledger(t,b);
+ L.push('','■ 정산 계산 (먼저 낸 돈 − 내 몫)');G.plus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,0)}`));if(!G.plus.length)L.push('· 먼저 낸 돈  0원');G.minus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,1)}`));
+ L.push(`= ${resTxt(b.b)}`);tf.forEach(f=>L.push(f.from.id===id?`▶ ${f.to.name}에게 ${won(f.a)} 보내기`:`▶ ${f.from.name}에게서 ${won(f.a)} 받기`));
+ if(G.items.length){L.push('',`■ 먼저 낸 내역 ${G.items.length}건`);G.items.forEach(y=>L.push(`· ${y.e.date?md(y.e.date)+' ':''}${y.n}  ${won(y.a)}`))}
  const put=(ttl,rows)=>{if(!rows.length)return;L.push('',`■ ${ttl} ${rows.length}건 (${mode==='cat'?'종류별':'날짜별'})`);persGroups(t,rows,mode).forEach((g,i)=>{if(i)L.push('');L.push(`[${g.label}] ${won(g.sum)}`);g.L.forEach(({e,s,x})=>L.push(`· ${mode==='cat'&&e.date?md(e.date)+' ':''}${e.title}  ${won(s)}${x||''}`))})};
  put('개인 지출',pe.map(e=>({e,s:exK(e),x:`${e.cur!=='KRW'?` (${money(num(e.amount),e.cur)})`:''}${e.payer!==id?(e.payer===FUND?' — 공금에서 냄':` — 대신 낸 사람: ${mName(t,e.payer)}`):''}`})));
  put('공동 경비 내 몫',ge);
@@ -1399,6 +1423,7 @@ function persText(t,id,mode='date'){const S=settle(t),b=S.bal.find(x=>x.m.id===i
 function openPers(id){const t=trip(),m=t.members.find(x=>x.id===id);if(!m)return;let mode=SET.persSort==='cat'?'cat':'date',txt=persText(t,id,mode);const S=settle(t),b=S.bal.find(x=>x.m.id===id);
  const w=sheet(`${shHead(`${esc(m.name)} 지출 내역`)}<div class="sh-b">
   <div class="fund3"><div><span>공동 몫</span><b class="num-t">${won(b.grp)}</b></div><div><span>개인 지출</span><b class="num-t">${won(b.per)}</b></div><div class="tot"><span>합계</span><b class="num-t">${won(b.grp+b.per)}</b></div></div>
+  <div class="ldc" style="--mc:${m.c}"><div class="ldh"><b>정산 계산</b><span class="${resCls(b.b)}">${resTxt(b.b)}</span></div>${ledHtml(t,S,b)}</div>
   <div class="exv two" id="psort">${[['date','날짜별'],['cat','종류별']].map(([k,l])=>`<button type="button" data-ps="${k}" class="${k===mode?'on':''}" aria-pressed="${k===mode}">${l}</button>`).join('')}</div>
   <div id="pbody"></div></div><div class="sh-f"><button class="btn gray" id="cp">${ic('copy')}글로 복사</button><button class="btn" id="sh">${ic('ext')}카톡 등으로 보내기</button></div>`,{cls:'tall'});
  const draw=()=>{txt=persText(t,id,mode);$('#pbody',w).innerHTML=`${(()=>{const F=fundOf(t),fee=F.ins.filter(x=>(x.mids||[]).includes(id)),ex=t.expenses.filter(e=>e.payer===id||(isPers(e)&&ownerOf(t,e)===id));
