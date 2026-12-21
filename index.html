@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v6.4</title>
+<title>여행노트 v6.5</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -599,7 +599,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v6.4';
+const VER='v6.5';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -930,44 +930,43 @@ function drawMap(fit){if(!MAP.ready)return;const t=trip();if(!t)return;MAP.clear
    if(it.type==='flight')[['from',it.from],['to',it.to]].forEach(([k,ap])=>{if(has(ap)){const id=it.id,e=pinEl('f','',col,lab?ap.iata:'');MAP.pins[id+':'+k]=e;MAP.pin(ap.lat,ap.lng,e,()=>pinTap(id));pts.push([ap.lat,ap.lng])}})}
   (t.photos||[]).filter(p=>p.day===d&&has(p)).forEach(p=>{const w=document.createElement('div');w.className='pw';w.innerHTML=`<div class="ppin"><img alt=""></div>`;purl(p.id).then(u=>{const im=w.querySelector('img');if(im&&u)im.src=u});const id=p.id;MAP.pin(p.lat,p.lng,w,()=>photoView(id));pts.push([p.lat,p.lng])});
   for(const s of[stayStart(t,d),stayEnd(t,d)])if(has(s)&&!seen.has(s.id)){seen.add(s.id);const id=s.id,e=pinEl('s','','#191F28',lab?s.name:'');MAP.pins[id]=e;MAP.pin(s.lat,s.lng,e,()=>openStay(id));pts.push([s.lat,s.lng])}}
- MAP.all=pts;if(fit&&pts.length){MAP.fit(pts);FOL.last=null}else if(FOL.last)folMark(FOL.last)}
+ MAP.all=pts;if(fit&&pts.length){FOL.last=null;FOL.at=null;clearTimeout(FOL.fx);folPick();if(!FOL.last)MAP.fit(pts)}else if(FOL.last)folMark(FOL.last)}
 const FOL={last:null,t:0,skip:0};
 const folOn=()=>SET.mapFollow!==false;
 function cardPos(c){const t=trip();if(!t||!c)return null;const id=c.dataset.id;if(c.dataset.a==='stay'){const x=(t.stays||[]).find(y=>y.id===id);return has(x)?{la:x.lat,ln:x.lng,k:id}:null}
  const it=t.items.find(x=>x.id===id);if(!it)return null;if(it.type==='flight'){const to=c.classList.contains('arr'),ap=to?it.to:it.from;return has(ap)?{la:ap.lat,ln:ap.lng,k:id+(to?':to':':from')}:null}return has(it)?{la:it.lat,ln:it.lng,k:id}:null}
-/* 목록 따라가기 배율: 기본 축척 약 2km(카카오 8레벨 · 구글/OSM 12배율). 다음 장소가 안 보이면 4km·8km…로 한 단계씩 넓힌다 */
-const FOLZ=6;
-function folView(a,b){const el=$('#map'),W=el?el.clientWidth:390,H=el?el.clientHeight:300,mx=Math.max(40,W/2-66),my=Math.max(36,H/2-62);
- const ky=MAP.e==='kakao',cs=Math.cos(a.la*Math.PI/180),m0=ky?32:156543.03*cs/4096;
- if(!b)return{la:a.la,ln:a.ln,k:0};
- const cb=Math.cos((a.la+b.la)/2*Math.PI/180),dx=Math.abs(b.ln-a.ln)*111320*cb,dy=Math.abs(b.la-a.la)*(ky?111000:111320*cs/cb);
- for(let k=0;k<=FOLZ;k++){const m=m0*2**k;if(dx<=mx*m&&dy<=my*m)return{la:a.la,ln:a.ln,k};if(dx<=2*mx*m&&dy<=2*my*m)return{la:(a.la+b.la)/2,ln:(a.ln+b.ln)/2,k}}
- return{la:(a.la+b.la)/2,ln:(a.ln+b.ln)/2,k:FOLZ}}
+/* 목록 따라가기: 지금 장소와 다음 장소 두 곳만 화면에 꽉 차게. 핀·이름표·단추에 가리지 않을 안쪽 영역에 맞춘다.
+   z는 카카오 레벨 기준(1px당 2^(z-3)m) — 구글/OSM은 20-z 배율이 같은 넓이 */
+const FOLP={l:36,r:68,t:68,b:32};
+function folView(a,b){const el=$('#map'),W=el&&el.clientWidth||390,H=el&&el.clientHeight||300,uw=Math.max(80,W-FOLP.l-FOLP.r),uh=Math.max(70,H-FOLP.t-FOLP.b),ky=MAP.e==='kakao';
+ const mid=b?{la:(a.la+b.la)/2,ln:(a.ln+b.ln)/2}:{la:a.la,ln:a.ln},cs=Math.cos(mid.la*Math.PI/180),mp=z=>ky?2**(z-3):156543.03*cs/2**(20-z);let z=6;
+ if(b){const dx=Math.abs(b.ln-a.ln)*111320*cs,dy=Math.abs(b.la-a.la)*111000;z=3;while(z<14&&(dx>uw*mp(z)||dy>uh*mp(z)))z++}
+ const m=mp(z);return{la:mid.la+(FOLP.t-FOLP.b)/2*m/111000,ln:mid.ln+(FOLP.r-FOLP.l)/2*m/(111320*cs),z}}
+const folNext=(cs,i,p)=>{for(let j=i+1;j<cs.length;j++){const q=cardPos(cs[j]);if(q&&hav([p.la,p.ln],[q.la,q.ln])>30)return q}return null};
 function mapGo(a,b){const m=MAP.m,e=MAP.e,v=folView(a,b),la=v.la,ln=v.ln;clearTimeout(FOL.fx);
- try{if(e==='kakao'){const L=8+v.k,c=new kakao.maps.LatLng(la,ln),ch=m.getLevel()!==L;if(ch){m.setLevel(L,{animate:{duration:300}});
+ try{if(e==='kakao'){const L=v.z,c=new kakao.maps.LatLng(la,ln),ch=m.getLevel()!==L;if(ch){m.setLevel(L,{animate:{duration:300}});
     FOL.fx=setTimeout(()=>{if(MAP.m!==m)return;if(m.getLevel()!==L)m.setLevel(L);m.panTo(c)},340)}else m.panTo(c)}
-  else if(e==='google'){const z=12-v.k;if(m.getZoom()!==z)m.setZoom(z);m.panTo({lat:la,lng:ln})}
-  else m.flyTo([la,ln],12-v.k,{duration:.7})}catch(_){ENG[e].focus(m,a.la,a.ln)}}
+  else if(e==='google'){const z=20-v.z;if(m.getZoom()!==z)m.setZoom(z);m.panTo({lat:la,lng:ln})}
+  else m.flyTo([la,ln],20-v.z,{duration:.7})}catch(_){ENG[e].focus(m,a.la,a.ln)}}
 function hlRoute(k){if(!MAP.ready||!MAP.hlClear)return;MAP.hlClear();if(!k||k.includes(':'))return;const t=trip();if(!t)return;
  const it=t.items.find(x=>x.id===k),st=it?null:(t.stays||[]).find(x=>x.id===k);let L=[],col='#3182F6';
  if(it){L=legs(t,it.day);col=DC[it.day%DC.length]}else if(st){const at=FOL.at&&FOL.at.k===k?FOL.at:null;if(at&&at.end)return;const d=at?at.d:cur.day>=0?cur.day:0;L=legs(t,d);col=DC[d%DC.length]}
  const l=L.find(x=>!x.flight&&x.a&&((it&&x.a.item===it)||(st&&x.a.stay&&x.a.stay.id===st.id)));if(!l)return;
  const r=t.legs[l.ck];let p,dash=false;if(r&&r.p){p=dec(r.p);dash=!!r.ap}else{p=[[l.a.lat,l.a.lng],[l.b.lat,l.b.lng]];dash=true}
  MAP.hl.push(ENG[MAP.e].line(MAP.m,p,'#fff',false,false,{w:10,op:.9,z:5}));MAP.hl.push(ENG[MAP.e].line(MAP.m,p,col,dash,false,{w:6,op:.95,z:6}));
- if(r){const mid=p[Math.floor(p.length/2)],m=MODES[l.mode]||MODES.car,e=document.createElement('div');e.className='pw';e.innerHTML=`<div class="rtl" style="--pc:${col}"><svg viewBox="0 0 24 24">${I[m[1]]}</svg>${fDur(r.t)} · ${fDist(r.d)}</div>`;MAP.hl.push(ENG[MAP.e].pin(MAP.m,mid[0],mid[1],e))}}
+ if(r){const mid=p.length===2?[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]:p[Math.floor(p.length/2)],m=MODES[l.mode]||MODES.car,e=document.createElement('div');e.className='pw';e.innerHTML=`<div class="rtl" style="--pc:${col}"><svg viewBox="0 0 24 24">${I[m[1]]}</svg>${fDur(r.t)} · ${fDist(r.d)}</div>`;MAP.hl.push(ENG[MAP.e].pin(MAP.m,mid[0],mid[1],e))}}
 function folMark(k){hlRoute(k);$$('.pin.on').forEach(x=>x.classList.remove('on'));$$('#plist .card.mapon').forEach(x=>x.classList.remove('mapon'));if(!k)return;const e=MAP.pins[k];if(e){const p=$('.pin',e);p&&p.classList.add('on');const w=e.parentElement;if(w)w.style.zIndex=9}
  const id=k.split(':')[0],to=k.endsWith(':to');const c=$$(`#plist .card[data-id="${id}"]`).find(x=>k.includes(':')?(x.classList.contains('arr')===to):!FOL.at||FOL.at.k!==k||!x.classList.contains('stay')||(cardDay(x)===FOL.at.d&&cardEnd(x)===FOL.at.end));c&&c.classList.add('mapon')}
 const cardDay=c=>{const d=c.closest('.day');return d?+d.dataset.d:0},cardEnd=c=>c.classList.contains('stay')&&!!(c.closest('.day')&&$('.ilist',c.closest('.day'))&&($('.ilist',c.closest('.day')).compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING));
 function folPick(){const el=$('#plist');if(!el||!MAP.ready||!folOn()||Date.now()<FOL.skip)return;
- if(el.scrollTop<12){if(FOL.last){FOL.last=null;FOL.at=null;clearTimeout(FOL.fx);folMark(null);if(MAP.all.length)MAP.fit(MAP.all)}return}
  const r=el.getBoundingClientRect(),y=r.top+Math.min(140,el.clientHeight*.3);let best=null,bd=1e9,bi=0;const cs=$$('.card[data-a="item"],.card.stay',el);
  cs.forEach((c,i)=>{const b=c.getBoundingClientRect();if(b.bottom<r.top||b.top>r.bottom)return;const pos=cardPos(c);if(!pos)return;const d=b.top<=y&&b.bottom>=y?0:Math.min(Math.abs(b.top-y),Math.abs(b.bottom-y));if(d<bd){bd=d;best=pos;bi=i}});
  if(!best)return;const at={k:best.k,d:cardDay(cs[bi]),end:cardEnd(cs[bi])};if(best.k===FOL.last&&FOL.at&&FOL.at.d===at.d&&FOL.at.end===at.end)return;
- let nx=null;for(let i=bi+1;i<cs.length&&!nx;i++)nx=cardPos(cs[i]);
+ const nx=folNext(cs,bi,best);
  FOL.last=best.k;FOL.at=at;mapGo(best,nx);folMark(best.k)}
 function folBind(){const el=$('#plist');if(!el||el._fol)return;el._fol=1;el.addEventListener('scroll',()=>{clearTimeout(FOL.t);FOL.t=setTimeout(folPick,160)},{passive:true})}
 function pinTap(id){const c=$(`.it[data-id="${id}"]`);if(!c)return;FOL.skip=Date.now()+900;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
-function focusItem(id,ap){const t=trip(),it=t.items.find(x=>x.id===id);if(!it||!MAP.ready)return;const p=it.type==='flight'?(ap==='to'?it.to:it.from):it;if(has(p)){ENG[MAP.e].focus(MAP.m,p.lat,p.lng);const k=it.type==='flight'?id+':'+(ap==='to'?'to':'from'):id;FOL.last=k;folMark(k)}}
+function focusItem(id,ap){const t=trip(),it=t.items.find(x=>x.id===id);if(!it||!MAP.ready)return;const p=it.type==='flight'?(ap==='to'?it.to:it.from):it;if(has(p)){const k=it.type==='flight'?id+':'+(ap==='to'?'to':'from'):id,a={la:p.lat,ln:p.lng,k},cs=$$('#plist .card[data-a="item"],#plist .card.stay'),i=cs.findIndex(c=>{const q=cardPos(c);return q&&q.k===k});FOL.skip=Date.now()+600;FOL.last=k;FOL.at=null;mapGo(a,i<0?null:folNext(cs,i,a));folMark(k)}}
 
 /* ---------- 홈 ---------- */
 const GRAD={KR:['#00A3BF','#0A6EBD'],JP:['#FF5A5F','#D6336C'],TW:['#2F80ED','#1B4DB1'],TH:['#F2A100','#E8590C'],VN:['#E8590C','#C92A2A'],PH:['#12B886','#0B7285'],SG:['#E5487D','#A61E4D'],HK:['#7048E8','#5F3DC4'],MO:['#7048E8','#3B5BDB'],CN:['#E03131','#A61E1E'],US:['#3B5BDB','#364FC7'],GU:['#15AABF','#1971C2'],MP:['#15AABF','#0C8599']};
