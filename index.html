@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v5.9</title>
+<title>여행노트 v6.0</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -118,6 +118,11 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 .vxo details{margin-top:6px}.vxo summary{font-size:13.5px;font-weight:700;color:var(--pri);padding:6px 0}.vxd{font-size:13.5px;padding:4px 2px;color:var(--sub)}.vxd.on{font-weight:800;color:var(--text)}
 .vxg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.vxg button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--soft)}.vxg img{width:100%;height:100%;object-fit:cover;display:block}
 .vxf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.vxf .vxb:only-child{grid-column:1/-1}
+
+/* v6.0 */
+.vxh .vxc{margin-left:auto}.vxh .vop+.vxc{margin-left:6px}
+.vpm{position:absolute;left:5px;bottom:5px;height:24px;border-radius:8px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:700;padding:0 8px}
+.res.cur{border-color:var(--pri);background:var(--pris)}.curb{font-style:normal;font-size:11.5px;color:var(--pri);margin-left:4px}
 </style>
 </head>
 <body>
@@ -585,7 +590,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v5.9';
+const VER='v6.0';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1026,16 +1031,16 @@ async function searchPlaces(t,q){
  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=12&accept-language=ko&q=${encodeURIComponent(q)}${cc?'&countrycodes='+cc:''}`);const j=await r.json();
  return j.map(x=>({name:x.name||x.display_name.split(',')[0],addr:x.display_name,lat:+x.lat,lng:+x.lon,cat:x.type||'',url:`https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`,src:'osm'}))}
 function openSearch(o){const t=trip();
- const w=sheet(`${shHead(o.kind==='stay'?'숙소 검색':'장소 검색')}<div class="sbox"><form class="sfield" id="sf">${ic('search')}<input id="q" type="search" placeholder="${t.region==='domestic'?'예: 성심당 본점, 경포해변':'예: 센소지, 시부야 스카이'}" enterkeyhint="search" autocomplete="off"></form><div class="hint">${searchNote(t)}</div></div><div class="sh-b" id="sres"><div class="empty">장소 이름이나 주소를 입력해 주세요.</div></div><div class="sh-f"><button class="btn gray" id="man">위치 없이 직접 입력</button></div>`,{cls:'tall'});
+ const w=sheet(`${shHead(o.title||(o.kind==='stay'?'숙소 검색':'장소 검색'))}<div class="sbox"><form class="sfield" id="sf">${ic('search')}<input id="q" type="search" placeholder="${t.region==='domestic'?'예: 성심당 본점, 경포해변':'예: 센소지, 시부야 스카이'}" enterkeyhint="search" autocomplete="off"></form><div class="hint">${o.hint||searchNote(t)}</div></div><div class="sh-b" id="sres"><div class="empty">장소 이름이나 주소를 입력해 주세요.</div></div>${o.pick?'':'<div class="sh-f"><button class="btn gray" id="man">위치 없이 직접 입력</button></div>'}`,{cls:'tall'});
  const q=$('#q',w),res=$('#sres',w);let list=[],seq=0,deb;
  const go=async()=>{const v=q.value.trim();if(v.length<2)return;const my=++seq;res.innerHTML='<div class="empty">검색 중…</div>';try{list=await searchPlaces(t,v)}catch(e){list=null}if(my!==seq)return;
   if(!list){res.innerHTML='<div class="empty">검색하지 못했습니다. 인터넷 연결을 확인해 주세요.</div>';return}
-  res.innerHTML=list.length?list.map((p,i)=>`<button class="res" data-i="${i}"><b>${esc(p.name)}</b><small>${p.cat?`<em>${esc(p.cat)}</em> · `:''}${esc(p.addr)}</small></button>`).join(''):'<div class="empty">검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.</div>'};
+  res.innerHTML=list.length?list.map((p,i)=>`<button class="res${o.cur&&p.pid&&p.pid===o.cur?' cur':''}" data-i="${i}"><b>${esc(p.name)}${o.cur&&p.pid&&p.pid===o.cur?' <em class="curb">지금 연결됨</em>':''}</b><small>${o.near&&p.lat!=null?`<em>${fDist(hav(o.near,[p.lat,p.lng]))}</em> · `:''}${p.cat?`<em>${esc(p.cat)}</em> · `:''}${esc(p.addr)}</small></button>`).join(''):'<div class="empty">검색 결과가 없습니다. 다른 이름이나 주소로 찾아보세요.</div>'};
  $('#sf',w).addEventListener('submit',e=>{e.preventDefault();q.blur();go()});
  q.addEventListener('input',()=>{clearTimeout(deb);const osm=t.region==='domestic'?!(SET.kakaoJs&&!KFAIL):!(SET.google&&!GFAIL);if(!osm)deb=setTimeout(go,420)});
- res.addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;const p=list[+b.dataset.i];closeSheet(w);setTimeout(()=>o.kind==='stay'?openStay(null,{...p,day:o.day}):openItem(null,{...p,day:o.day}),120)});
- $('#man',w).addEventListener('click',()=>{const name=q.value.trim();closeSheet(w);setTimeout(()=>o.kind==='stay'?openStay(null,{name,lat:null,lng:null,day:o.day}):openItem(null,{name,lat:null,lng:null,day:o.day}),120)});
- setTimeout(()=>q.focus(),350)}
+ res.addEventListener('click',e=>{const b=e.target.closest('.res');if(!b)return;const p=list[+b.dataset.i];closeSheet(w);if(o.pick)return setTimeout(()=>o.pick(p),120);setTimeout(()=>o.kind==='stay'?openStay(null,{...p,day:o.day}):openItem(null,{...p,day:o.day}),120)});
+ $('#man',w)&&$('#man',w).addEventListener('click',()=>{const name=q.value.trim();closeSheet(w);setTimeout(()=>o.kind==='stay'?openStay(null,{name,lat:null,lng:null,day:o.day}):openItem(null,{name,lat:null,lng:null,day:o.day}),120)});
+ if(o.q){q.value=o.q;go()}else setTimeout(()=>q.focus(),350)}
 function guessCat(c){c=String(c||'').toLowerCase();if(/음식|식당|restaurant|food|ramen|sushi|bar|izakaya|레스토랑|주점/.test(c))return'맛집';if(/카페|cafe|coffee|bakery|베이커리|디저트/.test(c))return'카페';if(/쇼핑|백화점|마트|mall|store|shop|market|시장|편의점/.test(c))return'쇼핑';if(/교통|역|station|airport|공항|터미널|bus/.test(c))return'교통';if(/체험|테마|park|공원|amusement|activity|레저|스파|온천/.test(c))return'체험';return'관광'}
 const navBtn=(t,id,ap)=>`<button class="nv" data-a="navi" data-id="${id}"${ap?` data-ap="${ap}"`:''} aria-label="${t.region==='domestic'?'카카오내비 길안내':'구글지도 길안내'}">${ic('nav')}</button>`;
 let KSDK=null;function preloadNavi(){if(!SET.kakaoJs||KSDK)return;KSDK=loadScript('https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js').then(()=>{if(window.Kakao&&!Kakao.isInitialized())Kakao.init(SET.kakaoJs)}).catch(()=>{KSDK=null})}
@@ -1068,13 +1073,23 @@ async function googleInfo(t,it,force){const g=it.gi;if(g&&!force&&Date.now()-g.a
  if(!SET.rvUse||SET.rvUse.m!==ymKey())SET.rvUse={m:ymKey(),n:0};SET.rvUse.n++;saveSet();
  it.gi={at:Date.now(),rating:j.rating||0,cnt:j.userRatingCount||0,hours:(j.regularOpeningHours&&j.regularOpeningHours.weekdayDescriptions)||[],open:j.currentOpeningHours?j.currentOpeningHours.openNow:null,ph:(j.photos||[]).slice(0,6).map(p=>p.name),tel:j.internationalPhoneNumber||j.nationalPhoneNumber||'',web:j.websiteUri||'',maps:j.googleMapsUri||'',price:j.priceLevel||'',closed:j.businessStatus&&j.businessStatus!=='OPERATIONAL'?j.businessStatus:''};
  if(!it.phone&&it.gi.tel)it.phone=it.gi.tel;if(!it.url&&it.gi.web)it.url=it.gi.web;save();return it.gi}
+function changeBranch(t,it,done){const KR=inKR(t,it);
+ openSearch({kind:'place',title:'다른 지점으로 바꾸기',q:it.name.replace(/\s*(본점|[가-힣A-Za-z0-9]+점)$/,'')||it.name,near:has(it)?[it.lat,it.lng]:null,cur:KR?it.kid:(it.gid||it.pid),hint:'맞는 지점을 누르세요. 이름·주소·위치·전화가 그 지점으로 바뀌고 사진·영업시간도 새로 불러옵니다. 거리는 지금 저장된 위치 기준입니다.',
+  pick:p=>{const old=it.name;Object.assign(it,{name:p.name||it.name,addr:p.addr||it.addr,lat:p.lat??it.lat,lng:p.lng??it.lng,url:p.url||'',src:p.src||'',pid:p.pid||''});if(p.phone)it.phone=p.phone;else if(p.src)it.phone='';
+   ['kid','kurl','kcat','kimg','kimgAt','gi','gid'].forEach(k=>delete it[k]);if(p.src==='kakao'){it.kid=p.pid;it.kurl=p.url}if(p.src==='google')it.gid=p.pid;save();afterEdit(it.day);toast(`「${old}」 → 「${it.name}」로 바꿨습니다`);done&&done()}})}
+function movePhoto(t,it,k,done){const P=t.items.filter(x=>x.type==='place'&&x.id!==it.id).sort((a,b)=>a.day-b.day||a.order-b.order);if(!P.length)return toast('옮길 다른 장소가 없습니다');
+ const w=sheet(`${shHead('사진을 다른 장소로 옮기기')}<div class="sh-b"><div class="hint" style="margin:0 0 10px">이 사진이 실제로 찍힌 장소를 누르세요.</div>${[...new Set(P.map(x=>x.day))].map(d=>`<div class="grp">Day ${d+1} · ${mdw(dayDate(t,d))}</div>${P.filter(x=>x.day===d).map(x=>`<button type="button" class="res" data-to="${x.id}"><b>${esc(x.name)}</b><small>${esc(x.addr||x.cat||'')}</small></button>`).join('')}`).join('')}</div>`,{cls:'tall'});
+ w.addEventListener('click',e=>{const b=e.target.closest('[data-to]');if(!b)return;const to=t.items.find(x=>x.id===b.dataset.to);
+  if((it.imgs||[]).includes(k)){it.imgs=it.imgs.filter(x=>x!==k);to.imgs=[...(to.imgs||[]),k]}else{const ph=(t.photos||[]).find(p=>p.id===k);if(ph){ph.itemId=to.id;ph.day=to.day}}
+  if(!visitOf(t,to).on)to.visited=true;save();afterEdit();closeSheet(w);toast(`「${to.name}」(으)로 옮겼습니다`);done&&done()})}
 const phOK=()=>SET.google&&SET.recPhoto!==false&&(photoCnt()<950||SET.photoOver);
 async function extInfo(t,it,box,w){if(!box)return;const KR=inKR(t,it),dd=dayDate(t,it.day),wd=WK[new Date(dd+'T12:00:00').getDay()];
  const load=m=>`<div class="vxl"><div class="bb typing"><i></i><i></i><i></i></div><span>${m}</span></div>`;
+ box.addEventListener('click',e=>{if(e.target.closest('[data-chg]')){closeSheet(w);setTimeout(()=>changeBranch(t,it,()=>openView(it.id)),120)}});
  if(KR){box.innerHTML=`<div class="vxs kk"><div class="vxh"><b>카카오맵 정보</b><small>국내</small></div>${load('카카오맵에서 찾는 중…')}</div>`;
   let ok=false;try{ok=await kakaoFind(it)}catch(e){}const el=$('.vxs',box);if(!el)return;
   const url=(it.kurl||`https://map.kakao.com/link/search/${encodeURIComponent(it.name)}`).replace(/^http:/,'https:');
-  el.innerHTML=`<div class="vxh"><b>카카오맵 정보</b><small>${ok&&it.kcat?esc(it.kcat.split('>').slice(-2).join(' › ')):'국내'}</small></div>
+  el.innerHTML=`<div class="vxh"><b>카카오맵 정보</b><small>${ok&&it.kcat?esc(it.kcat.split('>').slice(-2).join(' › ')):'국내'}</small><button type="button" class="mini vxc" data-chg>지점 변경</button></div>
    <a class="btn vxb kk" href="${esc(url)}" target="_blank" rel="noopener">${ic('img')}사진 · 영업시간 · 메뉴 · 후기 보기</a>
    <div class="hint" style="margin:6px 0 0">영업시간·메뉴·방문자 후기는 카카오맵 장소 화면에서 바로 볼 수 있습니다${ok?'':' (정확한 장소를 못 찾아 검색 화면으로 엽니다)'}.</div><div id="kimg"></div>`;
   const ki=$('#kimg',el);if(!SET.kakaoRest){ki.innerHTML='<div class="hint">설정에 카카오 REST 키가 있으면 이 장소 사진을 여기서 바로 보여 줍니다.</div>';return}
@@ -1084,9 +1099,9 @@ async function extInfo(t,it,box,w){if(!box)return;const KR=inKR(t,it),dd=dayDate
   return}
  if(!SET.google){box.innerHTML=`<div class="vxs gg"><div class="vxh"><b>구글 지도 정보</b><small>해외</small></div><a class="btn vxb gg" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.name+(has(it)?'':''))}${has(it)?`&query_place_id=`:''}" target="_blank" rel="noopener">${ic('ext')}구글 지도에서 사진·영업시간 보기</a><div class="hint">설정에 구글 지도 키가 있으면 영업시간·평점·사진을 여기서 바로 보여 줍니다.</div></div>`;return}
  box.innerHTML=`<div class="vxs gg"><div class="vxh"><b>구글 지도 정보</b><small>해외</small></div>${load('구글 지도에서 불러오는 중…')}</div>`;
- const draw=g=>{const el=$('.vxs',box);if(!el)return;if(!g){el.innerHTML=`<div class="vxh"><b>구글 지도 정보</b></div><div class="hint">구글 지도에서 이 장소를 찾지 못했습니다.</div>`;return}
+ const draw=g=>{const el=$('.vxs',box);if(!el)return;if(!g){el.innerHTML=`<div class="vxh"><b>구글 지도 정보</b><button type="button" class="mini vxc" data-chg>장소 찾기</button></div><div class="hint">구글 지도에서 이 장소를 찾지 못했습니다.</div>`;return}
   const today=g.hours.find(h=>h.startsWith(wd+'요일'));const st=g.closed?`<span class="vop no">${g.closed==='CLOSED_PERMANENTLY'?'폐업':'임시 휴업'}</span>`:g.open==null?'':`<span class="vop ${g.open?'ok':'no'}">${g.open?'지금 영업 중':'지금 영업 안 함'}</span>`;
-  el.innerHTML=`<div class="vxh"><b>구글 지도 정보</b>${st}</div>
+  el.innerHTML=`<div class="vxh"><b>구글 지도 정보</b>${st}<button type="button" class="mini vxc" data-chg>지점 변경</button></div>
    ${g.rating?`<div class="vxr"><span class="st">★ ${g.rating.toFixed(1)}</span><small>(${g.cnt.toLocaleString('ko-KR')}명)</small>${priceTxt(g)?`<small> · ${priceTxt(g)}</small>`:''}${it.gid||it.pid?`<button type="button" class="mini" data-rv>후기 읽기</button>`:''}</div>`:''}
    ${g.hours.length?`<div class="vxo">${today?`<div class="vxt"><span>방문일 Day ${it.day+1} (${wd})</span><b>${esc(today.replace(/^.요일:\s*/,''))}</b></div>`:''}<details><summary>요일별 영업시간</summary>${g.hours.map(h=>`<div class="vxd${h===today?' on':''}">${esc(h)}</div>`).join('')}</details></div>`:'<div class="hint">영업시간 정보가 없습니다.</div>'}
    ${g.ph.length&&phOK()?`<div class="vxg">${g.ph.map((n,k)=>`<button type="button" data-gp="${k}"><img src="${photoUrl(n)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
@@ -1118,13 +1133,14 @@ function openView(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it)return
  </div><div class="sh-f"><button class="btn gray" id="vmd">${ic('cal')}날짜</button>${has(it)?`<button class="btn gray" id="vnv">${ic('nav')}길찾기</button>`:''}<button class="btn" id="ved">${ic('edit')}고치기</button></div>`,{cls:'tall'});
  let urls=[];const own=new Set(it.imgs||[]);if(it.type==='place')extInfo(t,it,$('#vext',w),w);
  const gal=()=>{const K=[...(it.imgs||[]),...(it.type==='place'?photosOf(t,it).map(p=>p.id):[])];urls=[];$('#vpc',w).textContent=K.length?K.length+'장':'';
-  $('#vgal',w).innerHTML=`<button type="button" class="vadd" data-pa="cam">${ic('cam')}<span>사진 찍기</span></button><button type="button" class="vadd" data-pa="alb">${ic('img')}<span>앨범에서</span></button>`+K.map((k,i)=>`<div class="vph"><button type="button" class="vpi" data-vi="${i}"><img alt="" data-k="${k}"></button>${(it.imgs||[]).includes(k)?`<button type="button" class="vpx" data-vx="${k}" aria-label="사진 빼기">×</button>`:''}</div>`).join('');
+  $('#vgal',w).innerHTML=`<button type="button" class="vadd" data-pa="cam">${ic('cam')}<span>사진 찍기</span></button><button type="button" class="vadd" data-pa="alb">${ic('img')}<span>앨범에서</span></button>`+K.map((k,i)=>`<div class="vph"><button type="button" class="vpi" data-vi="${i}"><img alt="" data-k="${k}"></button>${(it.imgs||[]).includes(k)?`<button type="button" class="vpx" data-vx="${k}" aria-label="사진 빼기">×</button>`:''}<button type="button" class="vpm" data-vm="${k}">옮기기</button></div>`).join('');
   $$('#vgal img',w).forEach((im,i)=>purl(im.dataset.k).then(u=>{if(u){im.src=u;urls[i]=u}}))};gal();
  const addPh=cam=>{const inp=photoInput(cam);inp.addEventListener('change',async()=>{const fs=[...inp.files];if(!fs.length)return;let n=0;
    for(const f of fs){try{const b=await shrink(f),k='i'+uid();await IDB.put(k,b);it.imgs=[...(it.imgs||[]),k];n++}catch(x){toast('사진 처리 실패: '+x.message)}}
    if(!n)return;let msg=`사진 ${n}장을 「${it.name}」에 남겼습니다`;if(it.type==='place'&&!visitOf(t,it).on){it.visited=true;if(!it.vtime&&cam&&dayDate(t,it.day)===today())it.vtime=nowHM();msg+=' · 방문 표시';const vb=$('.vwv',w);if(vb){vb.classList.add('on');$('div:first-child b',vb).textContent='✓ '+(it.vtime||'방문')}}
    save();afterEdit(it.day);gal();toast(msg)},{once:true});inp.click()};
  w.addEventListener('click',async e=>{const pa=e.target.closest('[data-pa]');if(pa)return addPh(pa.dataset.pa==='cam');
+  const vm=e.target.closest('[data-vm]');if(vm)return movePhoto(t,it,vm.dataset.vm,()=>{gal()});
   const vx=e.target.closest('[data-vx]');if(vx){if(await ask('이 사진을 빼까요?')){it.imgs=(it.imgs||[]).filter(k=>k!==vx.dataset.vx);save();afterEdit(it.day);gal()}return}
   const q=e.target.closest('[data-vi]');if(q){const L=urls.filter(Boolean);return lbox(L,Math.max(0,L.indexOf(urls[+q.dataset.vi])))}
   const ve=e.target.closest('[data-ve]');if(ve){closeSheet(w);return setTimeout(()=>openExpense(ve.dataset.ve),120)}
