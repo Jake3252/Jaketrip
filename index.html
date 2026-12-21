@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v5.6</title>
+<title>여행노트 v5.7</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -88,6 +88,17 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 /* v5.5 */
 .er .scw{font-style:normal;color:var(--pri);font-weight:700}
 @keyframes erf{0%{background:var(--pris);box-shadow:0 0 0 2px var(--pri)}100%{background:var(--card);box-shadow:none}}.er.flash{animation:erf 2.2s ease-out}
+
+/* v5.7 밀어서 삭제 */
+.ilist .card[data-a="item"]:not(.flight){touch-action:pan-y}
+.swc{position:relative;z-index:1}
+.swbg{position:absolute;left:0;right:0;border-radius:18px;background:#FFE3E3;color:#F04452;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;font-weight:800;font-size:15px;transition:background .15s,color .15s;z-index:0}
+.swbg span{display:flex;align-items:center;gap:6px}.swbg .ic{width:20px;height:20px}.swbg.go{background:#F04452;color:#fff}
+.vwl{display:flex;align-items:center;justify-content:flex-start;text-align:left;margin:14px 0 8px}.vwl small{color:var(--mute);font-weight:600;margin-left:4px}
+.vph{position:relative;aspect-ratio:1}.vph .vpi{width:100%;height:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--soft);display:block}.vph img{width:100%;height:100%;object-fit:cover;display:block}
+.vpx{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:17px;line-height:26px;padding:0;text-align:center}
+.vadd{aspect-ratio:1;border-radius:12px;border:1.5px dashed var(--line);background:var(--card);color:var(--pri);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;padding:0}.vadd .ic{width:24px;height:24px}
+.vwi{margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -555,7 +566,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v5.6';
+const VER='v5.7';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1018,7 +1029,7 @@ function mapLinks(t,p){if(!has(p))return'';const n=encodeURIComponent(p.name||'�
 function dayChips(t,v,id='dsel'){return `<input type="hidden" id="${id}" value="${v}"><div class="dcp" data-dcp="${id}">${[...Array(nDays(t)).keys()].map(d=>`<button type="button" class="dcb${d===v?' on':''}" data-dv="${d}"><b>Day ${d+1}</b><small>${mdw(dayDate(t,d))}</small></button>`).join('')}</div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('.dcp [data-dv]');if(!b)return;const g=b.parentElement,inp=document.getElementById(g.dataset.dcp);if(inp)inp.value=b.dataset.dv;$$('[data-dv]',g).forEach(x=>x.classList.toggle('on',x===b))});
 function moveDay(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it||it.type==='flight')return;const w=sheet(`${shHead('다른 날로 옮기기')}<div class="sh-b"><div class="hint" style="margin:0 0 12px">「${esc(it.name||'메모')}」을(를) 옮길 날을 누르세요. 지금은 <b>Day ${it.day+1}</b>입니다.</div><div class="rfd">${[...Array(nDays(t)).keys()].map(d=>`<button type="button" class="ch${d===it.day?' on':''}" data-md="${d}">Day ${d+1}<small>${mdw(dayDate(t,d))}</small></button>`).join('')}</div>
-  <div class="mdb"><button type="button" class="btn gray" id="mdv">${ic('note')}내용 보기</button><button type="button" class="btn gray" id="mdo">${ic('edit')}고치기</button></div><div class="hint" style="text-align:center">길게 누르면 내용 보기 · 순서는 ⋮⋮ 끌어서 변경</div></div>`);
+  <div class="mdb"><button type="button" class="btn gray" id="mdv">${ic('img')}내용·사진</button><button type="button" class="btn gray" id="mdo">${ic('edit')}고치기</button></div><div class="hint" style="text-align:center">길게 누름: 내용·사진 · 왼쪽 밀기: 삭제</div></div>`);
  w.addEventListener('click',e=>{const b=e.target.closest('[data-md]');if(b){const d=+b.dataset.md;closeSheet(w);if(d===it.day)return;const from=it.day;it.day=d;it.order=nextOrder(t,d);placeByTime(t,it);dayItems(t,from).forEach((x,k)=>x.order=k);save();afterEdit(d);toast(`Day ${d+1}(으)로 옮겼습니다`);return}
   if(e.target.closest('#mdo')){closeSheet(w);setTimeout(()=>openItem(it.id),120)}if(e.target.closest('#mdv')){closeSheet(w);setTimeout(()=>openView(it.id),120)}})}
 function openView(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it)return;if(it.type==='flight')return openItem(id);const V=it.type==='place'?visitOf(t,it):null;
@@ -1027,11 +1038,20 @@ function openView(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it)return
   <div class="vwm"><span class="vday">Day ${it.day+1} · ${mdw(dayDate(t,it.day))}</span>${it.cat?`<span class="tg">${esc(it.cat)}</span>`:''}${tm?`<span>🕒 계획 ${tm}</span>`:''}</div>
   ${V?`<div class="vwv${V.on?' on':''}"><div><span>방문</span><b>${V.on?'✓ '+(V.time||'시각 없음'):'아직 안 감'}</b></div><div><span>공동 경비</span><b class="num-t">${won(V.grp)}</b></div><div><span>개인</span><b class="num-t">${won(V.per)}${V.sec?' 🔒':''}</b></div></div>
    ${V.ex.length?`<div class="vex">${V.ex.map(e=>`<button type="button" class="vexr" data-ve="${e.id}"><span>${e.time?`<b>${e.time}</b>`:''}${esc(e.title)}${isPers(e)?` <i>${e.secret?'🔒 ':''}개인</i>`:''}</span><em>${won(exK(e))}</em></button>`).join('')}</div>`:''}`:''}
-  ${keys.length?`<div class="vwi">${keys.map((k,i)=>`<button type="button" data-vi="${i}"><img alt="" data-k="${k}"></button>`).join('')}</div>`:''}
-  ${it.memo?`<div class="vwt">${esc(it.memo)}</div>`:(keys.length||V&&V.ex.length?'':'<div class="hint">메모가 없습니다.</div>')}
+  <div class="lb vwl"><span>📸 추억 사진 <small id="vpc">${keys.length?keys.length+'장':''}</small></span></div><div class="vwi" id="vgal"></div>
+  ${it.memo?`<div class="vwt">${esc(it.memo)}</div>`:''}
  </div><div class="sh-f">${has(it)?`<button class="btn gray" id="vnv">${ic('nav')}길찾기</button>`:''}<button class="btn" id="ved">${ic('edit')}고치기</button></div>`,{cls:'tall'});
- const urls=[];$$('.vwi img',w).forEach((im,i)=>purl(im.dataset.k).then(u=>{if(u){im.src=u;urls[i]=u}}));
- w.addEventListener('click',e=>{const q=e.target.closest('[data-vi]');if(q){const L=urls.filter(Boolean);return lbox(L,Math.max(0,L.indexOf(urls[+q.dataset.vi])))}
+ let urls=[];const own=new Set(it.imgs||[]);
+ const gal=()=>{const K=[...(it.imgs||[]),...(it.type==='place'?photosOf(t,it).map(p=>p.id):[])];urls=[];$('#vpc',w).textContent=K.length?K.length+'장':'';
+  $('#vgal',w).innerHTML=`<button type="button" class="vadd" data-pa="cam">${ic('cam')}<span>사진 찍기</span></button><button type="button" class="vadd" data-pa="alb">${ic('img')}<span>앨범에서</span></button>`+K.map((k,i)=>`<div class="vph"><button type="button" class="vpi" data-vi="${i}"><img alt="" data-k="${k}"></button>${(it.imgs||[]).includes(k)?`<button type="button" class="vpx" data-vx="${k}" aria-label="사진 빼기">×</button>`:''}</div>`).join('');
+  $$('#vgal img',w).forEach((im,i)=>purl(im.dataset.k).then(u=>{if(u){im.src=u;urls[i]=u}}))};gal();
+ const addPh=cam=>{const inp=photoInput(cam);inp.addEventListener('change',async()=>{const fs=[...inp.files];if(!fs.length)return;let n=0;
+   for(const f of fs){try{const b=await shrink(f),k='i'+uid();await IDB.put(k,b);it.imgs=[...(it.imgs||[]),k];n++}catch(x){toast('사진 처리 실패: '+x.message)}}
+   if(!n)return;let msg=`사진 ${n}장을 「${it.name}」에 남겼습니다`;if(it.type==='place'&&!visitOf(t,it).on){it.visited=true;if(!it.vtime&&cam&&dayDate(t,it.day)===today())it.vtime=nowHM();msg+=' · 방문 표시';const vb=$('.vwv',w);if(vb){vb.classList.add('on');$('div:first-child b',vb).textContent='✓ '+(it.vtime||'방문')}}
+   save();afterEdit(it.day);gal();toast(msg)},{once:true});inp.click()};
+ w.addEventListener('click',async e=>{const pa=e.target.closest('[data-pa]');if(pa)return addPh(pa.dataset.pa==='cam');
+  const vx=e.target.closest('[data-vx]');if(vx){if(await ask('이 사진을 빼까요?')){it.imgs=(it.imgs||[]).filter(k=>k!==vx.dataset.vx);save();afterEdit(it.day);gal()}return}
+  const q=e.target.closest('[data-vi]');if(q){const L=urls.filter(Boolean);return lbox(L,Math.max(0,L.indexOf(urls[+q.dataset.vi])))}
   const ve=e.target.closest('[data-ve]');if(ve){closeSheet(w);return setTimeout(()=>openExpense(ve.dataset.ve),120)}
   if(e.target.closest('#ved')){closeSheet(w);setTimeout(()=>openItem(id),120)}if(e.target.closest('#vnv'))navi(t,it)})}
 (()=>{let tm=null,x0=0,y0=0,card=null,fired=false;const clr=()=>{clearTimeout(tm);tm=null;if(card)card.classList.remove('lp');card=null};
@@ -1041,6 +1061,19 @@ function openView(id){const t=trip(),it=t.items.find(x=>x.id===id);if(!it)return
  document.addEventListener('touchend',e=>{if(fired){if(e.cancelable)e.preventDefault();setTimeout(()=>fired=false,450)}clr()});document.addEventListener('touchcancel',clr);
  document.addEventListener('click',e=>{if(fired&&e.target.closest('.card[data-a="item"]')){e.preventDefault();e.stopPropagation();fired=false}},true);
  document.addEventListener('contextmenu',e=>{const c=e.target.closest('.card[data-a="item"]:not(.flight)');if(c){e.preventDefault();clr();if(!fired){fired=true;setTimeout(()=>fired=false,600);openView(c.dataset.id)}}})})();
+// 일정 카드 왼쪽으로 밀어 삭제
+function swDelete(id){const t=trip(),i=t.items.findIndex(x=>x.id===id);if(i<0)return;const it=t.items[i],ei=it.expId?t.expenses.findIndex(x=>x.id===it.expId):-1,ex=ei>=0?t.expenses[ei]:null;
+ t.items.splice(i,1);if(ex)t.expenses.splice(ei,1);save();afterEdit();try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+ undoBar(`「${it.name||'메모'}」 삭제${ex?' (연결 비용 포함)':''}`,()=>{const T=trip();T.items.splice(Math.min(i,T.items.length),0,it);if(ex)T.expenses.splice(Math.min(ei,T.expenses.length),0,ex);save();afterEdit();toast('되돌렸습니다')})}
+(()=>{let c=null,bg=null,x0=0,y0=0,dx=0,lock=null,W=0,sup=0;const DEL=96;
+ const reset=(anim=true)=>{if(!c)return;const C=c,B=bg;C.style.transition=anim?'transform .22s':'none';C.style.transform='';setTimeout(()=>{B&&B.remove();C.style.transition='';C.classList.remove('swc')},anim?230:0);c=null;bg=null};
+ document.addEventListener('touchstart',e=>{const k=e.target.closest('.ilist .card[data-a="item"]:not(.flight)');if(!k||e.touches.length!==1||e.target.closest('.grip,button:not(.card),a')||document.body.classList.contains('drg'))return;if(c)reset(false);c=k;const p=e.touches[0];x0=p.clientX;y0=p.clientY;dx=0;lock=null;W=k.offsetWidth},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!c)return;const p=e.touches[0],mx=p.clientX-x0,my=p.clientY-y0;
+  if(lock===null&&(Math.abs(mx)>12||Math.abs(my)>10)){lock=mx<0&&Math.abs(mx)>Math.abs(my)*1.4?'x':'y';if(lock==='x'){const it=c.closest('.it');it.style.position='relative';bg=document.createElement('div');bg.className='swbg';bg.innerHTML=`<span>${ic('trash')}삭제</span>`;bg.style.top=c.offsetTop+'px';bg.style.height=c.offsetHeight+'px';it.insertBefore(bg,c);c.classList.add('swc');c.style.transition='none'}else{c=null;return}}
+  if(lock!=='x')return;e.preventDefault();dx=Math.min(0,mx);c.style.transform=`translateX(${dx}px)`;bg.classList.toggle('go',-dx>DEL)},{passive:false});
+ const end=()=>{if(!c)return;if(lock!=='x'){c=null;return}sup=Date.now();if(-dx>DEL){const C=c,id=C.dataset.id;C.style.transition='transform .2s';C.style.transform=`translateX(${-W-40}px)`;c=null;setTimeout(()=>swDelete(id),190)}else reset()};
+ document.addEventListener('touchend',end);document.addEventListener('touchcancel',()=>reset());
+ document.addEventListener('click',e=>{if(Date.now()-sup<450&&e.target.closest('.ilist .card')){e.preventDefault();e.stopPropagation()}},true)})();
 function daySelect(t,v,id='dsel'){let h=`<select class="in" id="${id}">`;for(let d=0;d<nDays(t);d++)h+=`<option value="${d}" ${d===v?'selected':''}>Day ${d+1} · ${mdw(dayDate(t,d))}</option>`;return h+'</select>'}
 
 /* ---------- 장소 편집 ---------- */
