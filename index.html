@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v7.1</title>
+<title>여행노트 v7.2</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -150,6 +150,11 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 .trr.sum{border-top:1px dashed var(--line);margin-top:4px;padding-top:4px}.trr.sum span{font-weight:800;color:var(--text)}.trr.bg2 b{font-size:22px}.trs.pos .trr.bg2 b{color:#0A9F6E}.trs.neg .trr.bg2 b{color:#F04452}.trs.fin .trr.bg2 b{color:var(--pri)}.trr.bg2 span{font-weight:700;color:var(--text);font-size:14.5px}
 .trm{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:var(--card);margin-top:6px;font-size:15px;font-weight:700}.trm.out b{color:#F04452}.trm.in b{color:#0A9F6E}
 .trx>div{display:flex;justify-content:space-between;font-size:13.5px;color:var(--sub);min-height:26px;align-items:center}.trx b{color:var(--text)}
+
+/* v7.2 카드 사용 총액 */
+.cdb{border-radius:16px;background:var(--pris);padding:10px 14px;margin:0 0 8px;text-align:left}.cdh{display:flex;justify-content:space-between;align-items:center;min-height:36px}.cdh span{font-weight:800;font-size:15px}.cdh b{font-size:21px;color:var(--pri)}
+.cdr{display:flex;justify-content:space-between;align-items:center;min-height:28px;font-size:13.5px;color:var(--sub)}.cdr b{color:var(--text)}
+.cdw{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:#E8590C}.cdw .ic{width:16px;height:16px}.cdw .mini{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -617,7 +622,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v7.1';
+const VER='v7.2';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1448,6 +1453,10 @@ function ledger(t,x){const id=x.m.id,F=fundOf(t),bySort=L=>L.sort((a,b)=>byWhen(
  const plus=[row('내가 결제한 공동 경비',x.pg,front),row('낸 회비',x.fin,fee),row('대신 내준 개인 비용',sum(lent),lent),row('후원금 나눈 몫',x.sp)].filter(r=>Math.abs(r.a)>.5);
  const minus=[row('공금에서 받아 간 돈',x.rp,back),row('공동 경비 내 몫',x.grp),row('남이 내준 내 개인 비용',sum(debt),debt),row(x.hold<0?(F.held?'후원금·총무 돈으로 메운 공금':'총무가 메운 공금 부족분'):F.held?'가지고 있는 남은 공금(후원금 제외)':'가지고 있는 남은 공금',x.hold)].filter(r=>Math.abs(r.a)>.5);
  return{plus,minus,p:plus.reduce((a,r)=>a+r.a,0),q:minus.reduce((a,r)=>a+r.a,0),b:x.b,back,gift,rest:x.pg-x.rp,items:plus.flatMap(r=>r.items)}}
+function cardOf(t,id){const L=t.expenses.filter(e=>e.payer===id),k=f=>L.filter(f).reduce((a,e)=>a+exK(e),0),c=L.filter(e=>e.pm==='card');
+ return{all:k(()=>1),card:k(e=>e.pm==='card'),cardG:c.filter(e=>!isPers(e)).reduce((a,e)=>a+exK(e),0),cardP:c.filter(isPers).reduce((a,e)=>a+exK(e),0),n:c.length,noPm:L.filter(e=>!e.pm).length,noPmK:k(e=>!e.pm),other:k(e=>e.pm&&e.pm!=='card')}}
+function myCardHtml(t,id){const C=cardOf(t,id);if(!C.all)return'';
+ return `<div class="cdb"><div class="cdh"><span>💳 내 카드 사용 총액</span><b class="num-t">${won(C.card)}</b></div><div class="cdr"><span>여행경비(공동)</span><b>${won(C.cardG)}</b></div><div class="cdr"><span>개인 지출(여행경비 외)</span><b>${won(C.cardP)}</b></div>${C.other>.5?`<div class="cdr"><span>현금·이체 등 다른 수단</span><b>${won(C.other)}</b></div>`:''}${C.noPm?`<div class="cdw">${ic('alert')}<span>결제 수단을 안 넣은 내 결제 <b>${C.noPm}건 ${won(C.noPmK)}</b>은 빠져 있습니다.</span><button type="button" class="mini" data-a="paybulk">카드로 정리</button></div>`:''}</div>`}
 function trCalc(t,S){S=S||settle(t);const F=S.F;if(!F.on)return null;const hid=(F.holder||t.members[0]||{}).id,h=S.bal.find(x=>x.m.id===hid);if(!h)return null;
  const G=t.expenses.filter(e=>!isPers(e)),mine=G.filter(e=>e.payer===hid),myK=mine.reduce((a,e)=>a+exK(e),0),myCard=mine.filter(e=>e.pm==='card').reduce((a,e)=>a+exK(e),0);
  const fundK=G.filter(e=>e.payer===FUND).reduce((a,e)=>a+exK(e),0),others=t.members.filter(m=>m.id!==hid).map(m=>({m,a:G.filter(e=>e.payer===m.id).reduce((s,e)=>s+exK(e),0)})).filter(x=>x.a>.5);
@@ -1456,7 +1465,7 @@ function trCalc(t,S){S=S||settle(t);const F=S.F;if(!F.on)return null;const hid=(
  const keep=F.left-send.reduce((a,f)=>a+f.a,0)+recv.reduce((a,f)=>a+f.a,0),cardLeft=myK+lent-h.rp;
  return{F,hid,h,myK,myCard,fundK,others,lent,remain,n,send,recv,etc,keep,cardLeft,mine:keep-cardLeft,total:S.total}}
 function trHtml(t,S){const R=trCalc(t,S);if(!R)return'';const{F}=R,hn=esc(R.h.m.name),r=(l,a,c='')=>`<div class="trr ${c}"><span>${l}</span><b class="num-t">${a}</b></div>`;
- return `<section class="trc"><div class="trh"><b>📒 총무 정산</b><small>총무 ${hn} 기준 · 이것만 보면 됩니다</small></div>
+ return `<section class="trc"><div class="trh"><b>📒 총무 정산</b><small>총무 ${hn} 기준 · 이것만 보면 됩니다</small></div>${myCardHtml(t,R.hid)}
   <div class="trs"><div class="trt"><i>1</i>걷은 돈 (공금)</div>${r(`회비 ${F.ins.length===1?`${won(num(F.ins[0].per))} × ${(F.ins[0].mids||[]).length}명`:''}`,won(F.inT))}${F.sup?r(`후원금${F.held?' <small>(정산 때 나눔)</small>':''}`,won(F.sup)):''}${r('합계',won(F.inT+F.sup),'sum')}</div>
   <div class="trs"><div class="trt"><i>2</i>여행에 쓴 돈 (공동경비)</div>${R.myK?r(`💳 총무(${hn}) 카드·결제${R.myCard&&R.myCard<R.myK-.5?` <small>카드 ${won(R.myCard)}</small>`:''}`,won(R.myK)):''}${R.fundK?r(`💰 공금(현금)으로 결제${F.gift?` <small>수고비 ${won(F.gift)} 포함</small>`:''}`,won(R.fundK)):''}${R.others.map(x=>r(`👤 ${esc(x.m.name)} 결제 <small>돌려줄 돈</small>`,won(x.a))).join('')}${r('합계',won(R.total),'sum')}</div>
   <div class="trs ${R.remain<-.5?'neg':'pos'}"><div class="trt"><i>3</i>${R.remain<-.5?'모자라는 돈':'남은 돈'} <small>(1 − 2)</small></div>${r(R.remain<-.5?`1인당 약 ${won(-R.remain/R.n)} 더 걷기`:`1인당 약 ${won(R.remain/R.n)} 돌려주기`,won(Math.abs(R.remain)),'bg2')}</div>
@@ -1493,6 +1502,7 @@ function persText(t,id,mode='date'){const S=settle(t),b=S.bal.find(x=>x.m.id===i
  const tf=S.tf.filter(f=>f.from.id===id||f.to.id===id);
  const L=[`[${t.title}] ${nm}님 지출 내역`,`${t.start.replace(/-/g,'.')} – ${t.end.replace(/-/g,'.')}`,'','■ 요약',`· 공동 경비 내 몫  ${won(b.grp)}`,`· 개인 지출  ${won(b.per-secK)}`,`· 내가 쓴 돈 합계  ${won(b.grp+b.per-secK)}`];
  const G=ledger(t,b);
+ {const C=cardOf(t,id);if(C.card)L.push('',`■ 💳 카드 사용 총액  ${won(C.card)}`,`· 여행경비(공동)  ${won(C.cardG)}`,`· 개인 지출(여행경비 외)  ${won(C.cardP)}`);if(C.noPm)L.push(`※ 결제 수단 미입력 ${C.noPm}건 ${won(C.noPmK)} 제외`)}
  const TR=trCalc(t,S);if(TR&&TR.hid===id){L.push('',...trLines(t,S))}else{L.push('','■ 정산 계산 (낸 돈 − 내 몫)');G.plus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,0)}`));if(!G.plus.length)L.push('· 먼저 낸 돈  0원');G.minus.forEach(r=>L.push(`· ${r.l}  ${sgn(r.a,1)}`));
  L.push(`= ${resTxt(b.b)}`);tf.forEach(f=>L.push(f.from.id===id?`▶ ${f.to.name}에게 ${won(f.a)} 보내기`:`▶ ${f.from.name}에게서 ${won(f.a)} 받기`))}
  const GI=G.items.filter(y=>y.e&&y.e.id);if(GI.length){L.push('',`■ ${TR&&TR.hid===id?'총무 카드·결제 내역':'내가 결제한 내역'} ${GI.length}건`);GI.forEach(y=>L.push(`· ${y.e.date?md(y.e.date)+' ':''}${y.n}  ${won(y.a)}`))}
@@ -1506,7 +1516,7 @@ function persText(t,id,mode='date'){const S=settle(t),b=S.bal.find(x=>x.m.id===i
 function openPers(id){const t=trip(),m=t.members.find(x=>x.id===id);if(!m)return;let mode=SET.persSort==='cat'?'cat':'date',txt=persText(t,id,mode);const S=settle(t),b=S.bal.find(x=>x.m.id===id);
  const w=sheet(`${shHead(`${esc(m.name)} 지출 내역`)}<div class="sh-b">
   <div class="fund3"><div><span>공동 몫</span><b class="num-t">${won(b.grp)}</b></div><div><span>개인 지출</span><b class="num-t">${won(b.per)}</b></div><div class="tot"><span>합계</span><b class="num-t">${won(b.grp+b.per)}</b></div></div>
-  ${S.F.on&&b.hold!==undefined&&trCalc(t,S)&&trCalc(t,S).hid===id?trHtml(t,S):`<div class="ldc" style="--mc:${m.c}"><div class="ldh"><b>정산 계산</b><span class="${resCls(b.b)}">${resTxt(b.b)}</span></div>${ledHtml(t,S,b)}</div>`}
+  ${S.F.on&&b.hold!==undefined&&trCalc(t,S)&&trCalc(t,S).hid===id?trHtml(t,S):`${myCardHtml(t,id)}<div class="ldc" style="--mc:${m.c}"><div class="ldh"><b>정산 계산</b><span class="${resCls(b.b)}">${resTxt(b.b)}</span></div>${ledHtml(t,S,b)}</div>`}
   <div class="exv two" id="psort">${[['date','날짜별'],['cat','종류별']].map(([k,l])=>`<button type="button" data-ps="${k}" class="${k===mode?'on':''}" aria-pressed="${k===mode}">${l}</button>`).join('')}</div>
   <div id="pbody"></div></div><div class="sh-f"><button class="btn gray" id="cp">${ic('copy')}글로 복사</button><button class="btn" id="sh">${ic('ext')}카톡 등으로 보내기</button></div>`,{cls:'tall'});
  const draw=()=>{txt=persText(t,id,mode);$('#pbody',w).innerHTML=`${(()=>{const F=fundOf(t),fee=F.ins.filter(x=>(x.mids||[]).includes(id)),ex=t.expenses.filter(e=>e.payer===id||(isPers(e)&&ownerOf(t,e)===id));
