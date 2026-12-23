@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v7.2</title>
+<title>여행노트 v7.3</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -622,7 +622,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v7.2';
+const VER='v7.3';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1607,7 +1607,7 @@ function openPayBulk(){const t=trip();let me=meOf(t);const L=t.expenses.filter(e
  const w=sheet(`${shHead('결제한 사람 한번에 정리')}<div class="sh-b">
   <div class="f"><span class="lb">주로 결제하는 사람 (새 경비의 기본 결제자)</span><div class="chips" id="pbm">${t.members.map(m=>`<button type="button" class="ch ${m.id===me?'on':''}" data-m="${m.id}" style="--mc:${m.c}"><i></i>${esc(m.name)}</button>`).join('')}</div></div>
   <div class="lb" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px"><span>이 사람이 결제한 것으로 바꿀 경비</span><span><button type="button" class="mini" id="pba">모두</button> <button type="button" class="mini" id="pbn">해제</button></span></div>
-  <div class="hint" style="margin:0 0 8px">다른 사람이 결제한 것(예: 성규 님 숙소 예약)은 체크를 꺼 두세요. 💰공금으로 낸 것은 처음부터 꺼져 있습니다.</div>
+  <div class="hint" style="margin:0 0 8px">다른 사람이 결제한 것(예: 일행이 직접 예약한 숙소)은 체크를 꺼 두세요. 💰공금으로 낸 것은 처음부터 꺼져 있습니다.</div>
   <div id="pbl" class="pbl"></div>
   <button type="button" class="pck on" id="pbc" style="width:100%;margin-top:10px"><i>${ic('check')}</i><span><b>결제 수단이 비어 있으면 💳 카드로</b><small>체크한 경비 중 결제 수단을 안 넣은 것만 바꿉니다</small></span></button>
   ${hasAI()&&rcpTodo(t).length?`<button type="button" class="btn gray" id="pbr" style="width:100%;margin-top:10px">${ic('cam')}영수증 ${rcpTodo(t).length}건 다시 읽어 카드·결제 시각 채우기</button>`:''}
