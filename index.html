@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>여행노트 v7.3</title>
+<title>여행노트 v7.4</title>
 <meta name="description" content="여행 일정·지도·경로·숙소·항공·경비 정산을 한 번에 관리하는 개인용 여행 기록 앱">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -155,6 +155,21 @@ body.drg .ilist .it{margin:0 0 6px}body.drg .ilist .card{padding-top:6px;padding
 .cdb{border-radius:16px;background:var(--pris);padding:10px 14px;margin:0 0 8px;text-align:left}.cdh{display:flex;justify-content:space-between;align-items:center;min-height:36px}.cdh span{font-weight:800;font-size:15px}.cdh b{font-size:21px;color:var(--pri)}
 .cdr{display:flex;justify-content:space-between;align-items:center;min-height:28px;font-size:13.5px;color:var(--sub)}.cdr b{color:var(--text)}
 .cdw{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:#E8590C}.cdw .ic{width:16px;height:16px}.cdw .mini{white-space:nowrap}
+
+/* v7.4 항공권 */
+.fbk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fbk span{font-size:12.5px;color:var(--sub);background:var(--soft);border-radius:8px;padding:3px 8px;white-space:nowrap}.fbk b{margin-left:3px}.fbk b{color:var(--text);letter-spacing:.04em}
+.tixb{width:36px;height:36px;border-radius:12px;border:0;background:var(--pris);font-size:19px;display:grid;place-items:center;flex:none;padding:0}
+.tixq{display:grid;grid-template-columns:48px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:20px;border:0;background:linear-gradient(135deg,#0B5ED7,#3182F6);color:#fff;text-align:left;box-shadow:0 8px 22px rgba(49,130,246,.35)}
+.tixq .tq1{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:26px}.tixq .tq2{display:flex;flex-direction:column;gap:3px;min-width:0}.tixq b{font-size:17px}.tixq small{font-size:13px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tixq .tq3 .ic{stroke:#fff;width:20px;height:20px}
+.bkbox{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column}.bkbox label{font-size:13px;font-weight:700;color:var(--sub);margin:6px 0 4px}.bkbox .row2{margin-bottom:4px}
+.pnrw{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:6px}.pnrw .btn{height:50px;padding:0}
+.tixv{position:fixed;inset:0;z-index:9000;background:#fff;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 10px);color:#191F28}
+.txh{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}.txh b{font-size:18px;display:block}.txh small{font-size:13px;color:#6B7684}
+.txc{width:44px;height:44px;border-radius:50%;border:0;background:#F2F4F6;display:grid;place-items:center;flex:none}.txc .ic{width:22px;height:22px}
+.txp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:6px 0 10px;padding:12px 16px;border-radius:14px;border:2px solid #3182F6;background:#E8F3FF;text-align:left}.txp span{font-size:13px;font-weight:700;color:#4E5968}.txp b{font-size:24px;letter-spacing:.08em;color:#191F28}.txp em{font-style:normal;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:#3182F6}.txp .ic{width:15px;height:15px}
+.txi{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}.txi img{width:100%;border-radius:12px;display:block;background:#F2F4F6;min-height:120px}
+.txe{margin:auto;text-align:center;color:#6B7684;font-size:15px;line-height:1.6}
+.txf{display:flex;flex-direction:column;gap:6px;padding-top:10px}.txf .btn{width:100%;background:#191F28;color:#fff}.txf small{text-align:center;color:#8B95A1;font-size:12px}
 </style>
 </head>
 <body>
@@ -622,7 +637,7 @@ select.in{padding-right:38px;background:var(--card) url("data:image/svg+xml,%3Cs
 <script>
 {
 'use strict';
-const VER='v7.3';
+const VER='v7.4';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-5);
@@ -1010,6 +1025,7 @@ function renderHome(){const td=today(),fold=SET.homeFold||{};
  const sec=(k,label,ts,def,cls='')=>{const open=fold[k]!=null?!fold[k]:def,tot=ts.reduce((a,t)=>a+tripTotal(t),0);return ts.length?`<section class="ys ${cls}"><button class="yh" data-a="yfold" data-y="${k}" aria-expanded="${open}"><b>${label}</b><span>${ts.length}개 여행${tot?` · ${won(tot)}`:''}</span><i class="${open?'on':''}">${ic('chev')}</i></button>${open?`<div class="yl">${ts.map(row).join('')}</div>`:''}</section>`:''};
  app.innerHTML=`<div class="home"><div class="hbar"><div><small>여행노트 ${VER}</small><h1>나의 여행</h1></div><span style="display:flex"><button class="ib" data-a="favs" aria-label="즐겨찾기">${ic('star')}</button><button class="ib" data-a="settings" aria-label="설정">${ic('gear')}</button></span></div>
  ${now?`<button class="hnext" data-a="open" data-id="${now.id}" style="--c1:${grad(now.region==='domestic'?'KR':now.country)[0]};--c2:${grad(now.region==='domestic'?'KR':now.country)[1]}"><span><small>${td>=now.start?'여행 중':'다음 여행'}</small><b>${esc(now.title)}</b><em>${now.start.replace(/-/g,'.')} – ${md(now.end)} · ${nightsTxt(now)}</em></span><strong>${td<now.start?`D-${diffD(td,now.start)}`:`${diffD(now.start,td)+1}일차`}</strong></button>`:''}
+ ${(()=>{const N=nextFlight();if(!N)return'';const{t,it,d}=N;return `<button class="tixq" data-a="tixq" data-t="${t.id}" data-id="${it.id}"><span class="tq1">🎫</span><span class="tq2"><b>항공권 바로 보기</b><small>${esc(it.no||'')} · ${md(d)} ${esc(it.dep||'')} · ${esc(apCity(it.from)||'')}→${esc(apCity(it.to)||'')}${it.pnr?' · '+esc(it.pnr):''}</small></span><span class="tq3">${ic('chev')}</span></button>`})()}
  <div class="hact"><button class="newbtn" data-a="newtrip">${ic('plus')}새 여행</button><button class="newbtn" data-a="qrrecv">${ic('qr')}QR로 받기</button></div>
  ${DB.trips.length?`<div class="hed"><span>${HEDIT?'지울 여행의 삭제를 누르세요':'여행을 왼쪽으로 밀면 삭제할 수 있습니다'}</span><button type="button" data-a="homeedit">${HEDIT?'완료':'편집'}</button></div>`:''}
  ${sec('live','여행 중',live,true,'ongo')}${sec('next','다가오는 여행',next,true)}${ys.map(y=>sec(y,`${y}년 다녀온 여행`,yrs[y].sort((a,b)=>a.start<b.start?1:a.start>b.start?-1:0),y>=cy)).join('')}
@@ -1046,7 +1062,29 @@ function dayBlock(t,d){const col=DC[d%DC.length],L=legs(t,d),into={};L.forEach(l
  if(s1){const l=into['S'+s1.id+'b'];h+=(l?legRow(t,l,d):'<div style="height:10px"></div>')+stayCard(t,s1,'end')}
  h+=`<div style="height:26px"></div></section>`;
  return h}
-function depCard(t,it){const f=it.from;return `<div class="card flight" data-a="item" data-id="${it.id}" role="button" tabindex="0"><button class="num" data-a="focus" data-id="${it.id}" data-ap="from" aria-label="지도에서 보기">${ic('plane')}</button><div class="cbody"><div class="tm">${it.dep?`<span>${esc(it.dep)}</span>`:''}<span class="tg">출발</span><span>${esc(it.no||'항공편')}${it.airline?' · '+esc(it.airline):''}</span>${imgBadge(it)}</div><b>${f?esc(apName(f))+' 출발':'출발 공항 미입력'}</b><p>${f?`${esc(apCity(f))} · ${esc(f.iata)}`:''}${it.memo?` · ${esc(it.memo)}`:''}</p></div><div class="ca">${has(f)?navBtn(t,it.id,'from'):'<span class="nvs"></span>'}<button class="grip" data-a="noop" aria-label="순서 바꾸기">${ic('grip')}</button></div></div>`}
+const VIA=[['항공사',[['ke','대한항공','https://www.koreanair.com'],['oz','아시아나항공','https://flyasiana.com'],['7c','제주항공','https://www.jejuair.net'],['lj','진에어','https://www.jinair.com'],['tw','티웨이항공','https://www.twayair.com'],['bx','에어부산','https://www.airbusan.com'],['rs','에어서울','https://flyairseoul.com'],['ze','이스타항공','https://www.eastarjet.com'],['yp','에어프레미아','https://www.airpremia.com']]],
+ ['여행사·예약 사이트',[['naver','네이버 항공권','https://flight.naver.com'],['nol','놀유니버스(인터파크)','https://travel.interpark.com'],['mrt','마이리얼트립','https://www.myrealtrip.com'],['trip','트립닷컴','https://kr.trip.com'],['sky','스카이스캐너','https://www.skyscanner.co.kr'],['exp','익스피디아','https://www.expedia.co.kr'],['agoda','아고다','https://www.agoda.com'],['hana','하나투어','https://www.hanatour.com'],['mode','모두투어','https://www.modetour.com'],['yb','노랑풍선','https://www.ybtour.co.kr']]]];
+const VIAM={};VIA.forEach(([,L])=>L.forEach(([k,n,u])=>VIAM[k]={n,u}));
+const viaName=it=>it.via==='etc'?(it.viaN||'기타'):VIAM[it.via]?VIAM[it.via].n:'';
+const viaUrl=it=>it.bkUrl||(VIAM[it.via]&&VIAM[it.via].u)||'';
+const viaGuess=x=>{x=String(x||'').replace(/\s/g,'').toLowerCase();if(!x)return'';for(const[,L]of VIA)for(const[k,n]of L){const nn=n.replace(/\s|\(.*\)/g,'').toLowerCase();if(x.includes(nn)||nn.includes(x))return k}
+ if(/korean|대한/.test(x))return'ke';if(/asiana/.test(x))return'oz';if(/jeju/.test(x))return'7c';if(/jin/.test(x))return'lj';if(/tway/.test(x))return'tw';if(/interpark|인터파크|놀/.test(x))return'nol';if(/trip\.com|트립/.test(x))return'trip';if(/naver|네이버/.test(x))return'naver';return''};
+const tixOf=it=>(it.tix||[]);
+function nextFlight(){const td=today(),now=Date.now();let best=null;
+ for(const t of DB.trips){if(t.end<addD(td,-1))continue;for(const it of t.items){if(it.type!=='flight'||!(tixOf(it).length||it.pnr))continue;const d=it.date||dayDate(t,it.day);if(d<td||d>addD(td,2))continue;
+  const at=new Date(`${d}T${it.dep||'12:00'}:00`).getTime();if(at<now-3*36e5)continue;if(!best||at<best.at)best={t,it,at,d}}}return best}
+async function openTix(tid,id){const t=DB.trips.find(x=>x.id===tid)||trip(),it=t&&t.items.find(x=>x.id===id);if(!it)return;const K=tixOf(it);
+ const o=document.createElement('div');o.className='tixv';const nm=viaName(it),url=viaUrl(it);
+ o.innerHTML=`<div class="txh"><div><b>${esc(it.no||'항공편')} · ${esc(apCity(it.from)||'')} → ${esc(apCity(it.to)||'')}</b><small>${md(it.date||dayDate(t,it.day))} ${esc(it.dep||'')} 출발${nm?' · '+esc(nm):''}</small></div><button type="button" class="txc" aria-label="닫기">${ic('x')}</button></div>
+  ${it.pnr?`<button type="button" class="txp" data-cp="${esc(it.pnr)}"><span>예약번호</span><b>${esc(it.pnr)}</b><em>${ic('copy')}복사</em></button>`:''}
+  <div class="txi">${K.length?K.map(k=>`<img alt="탑승권" data-k="${k}">`).join(''):'<div class="txe">탑승권·e티켓 사진이 없습니다.<br>항공편을 눌러 「탑승권·e티켓」에 사진을 넣어 두세요.</div>'}</div>
+  <div class="txf">${url?`<button type="button" class="btn gray" data-go>${ic('ext')}${esc(nm||'예약')} 조회 열기</button>`:''}<small>QR이 안 읽히면 휴대폰 화면 밝기를 최대로 올려 주세요</small></div>`;
+ document.body.appendChild(o);const urls=[];$$('img',o).forEach(async im=>{const b=await IDB.get(im.dataset.k).catch(()=>null);if(b){const u=URL.createObjectURL(b);urls.push(u);im.src=u}});
+ const close=()=>{urls.forEach(u=>URL.revokeObjectURL(u));o.remove()};
+ o.addEventListener('click',e=>{if(e.target.closest('.txc'))return close();const c=e.target.closest('[data-cp]');if(c){navigator.clipboard.writeText(c.dataset.cp).then(()=>toast(`예약번호 ${c.dataset.cp} 복사했습니다`),()=>toast('복사하지 못했습니다'));return}
+  if(e.target.closest('[data-go]')){const go=()=>window.open(url,'_blank');it.pnr?navigator.clipboard.writeText(it.pnr).then(()=>{toast('예약번호를 복사했습니다 · 조회 화면에 붙여넣으세요');go()},go):go()}
+  const im=e.target.closest('.txi img');if(im&&urls.length){const L=$$('.txi img',o).map(x=>x.src).filter(Boolean);lbox(L,Math.max(0,L.indexOf(im.src)))}})}
+function depCard(t,it){const f=it.from;return `<div class="card flight" data-a="item" data-id="${it.id}" role="button" tabindex="0"><button class="num" data-a="focus" data-id="${it.id}" data-ap="from" aria-label="지도에서 보기">${ic('plane')}</button><div class="cbody"><div class="tm">${it.dep?`<span>${esc(it.dep)}</span>`:''}<span class="tg">출발</span><span>${esc(it.no||'항공편')}${it.airline?' · '+esc(it.airline):''}</span>${imgBadge(it)}</div><b>${f?esc(apName(f))+' 출발':'출발 공항 미입력'}</b><p>${f?`${esc(apCity(f))} · ${esc(f.iata)}`:''}${it.memo?` · ${esc(it.memo)}`:''}</p>${viaName(it)||it.pnr?`<div class="fbk">${viaName(it)?`<span>${esc(viaName(it))}</span>`:''}${it.pnr?`<span>예약번호 <b>${esc(it.pnr)}</b></span>`:''}</div>`:''}</div><div class="ca">${tixOf(it).length||it.pnr?`<button class="tixb" data-a="tix" data-id="${it.id}" aria-label="탑승권 바로 보기">🎫</button>`:''}${has(f)?navBtn(t,it.id,'from'):'<span class="nvs"></span>'}<button class="grip" data-a="noop" aria-label="순서 바꾸기">${ic('grip')}</button></div></div>`}
 function fltStrip(it){const f=it.from,to=it.to,d=has(f)&&has(to)?hav([f.lat,f.lng],[to.lat,to.lng]):0;return `<div class="leg"><div class="rail"></div><span class="lp fl">${ic('plane')}비행${it.dur?' '+fDur(it.dur*60):''}${d?` · ${fDist(d)}`:''}${it.arr?` · <span class="eta">${esc(it.arr)}${it.plus?' 다음 날':''} 도착</span>`:''}</span></div>`}
 function arrCard(t,it,d,next){const a=it.to;return `<div class="card flight arr" data-a="item" data-id="${it.id}" role="button" tabindex="0"><button class="num" data-a="focus" data-id="${it.id}" data-ap="to" aria-label="지도에서 보기">${ic('plane')}</button><div class="cbody"><div class="tm">${it.arr?`<span>${esc(it.arr)}</span>`:''}<span class="tg">도착</span><span>${esc(it.no||'항공편')}${next?' · 전날 출발':''}</span></div><b>${a?esc(apName(a))+' 도착':'도착 공항 미입력'}</b><p>${a?`${esc(apCity(a))} · ${esc(a.iata)}`:''}</p></div><div class="ca">${has(a)?navBtn(t,it.id,'to'):'<span class="nvs"></span>'}<span class="gs"></span></div></div>`}
 const fltCards=(t,it,d)=>depCard(t,it)+fltStrip(it)+(it.plus?'':arrCard(t,it,d,false));
@@ -1292,19 +1330,40 @@ function openFlight(id,day){const t=trip(),it=id?t.items.find(x=>x.id===id):null
   <div class="f row2"><div><label for="fd">출발 시각 (현지)</label><input class="in" type="time" id="fd" value="${esc(v.dep)}"></div><div><label for="fr">도착 시각 (현지)</label><input class="in" type="time" id="fr" value="${esc(v.arr)}"></div></div>
   <div class="f"><span class="lb">도착일</span>${segHtml('plus',[['0','출발 당일'],['1','다음 날 (+1)']],String(v.plus||0))}</div>
   <div class="f row2"><div><label for="fal">항공사</label><input class="in" id="fal" value="${esc(v.airline)}" placeholder="대한항공"></div><div><label for="fdu">비행시간(분)</label><input class="in" id="fdu" inputmode="numeric" value="${v.dur||''}" placeholder="자동/선택"></div></div>
-  <div class="f"><label for="fm">메모</label><textarea class="in" id="fm" placeholder="예약번호, 좌석, 수하물 등">${esc(v.memo)}</textarea></div>${imgSec()}
+  <div class="f"><span class="lb">예약 정보</span><div class="bkbox">
+   <div class="row2"><div><label for="fvia">예약한 곳</label><select class="in" id="fvia"><option value="">선택 안 함</option>${VIA.map(([g,L])=>`<optgroup label="${g}">${L.map(([k,n])=>`<option value="${k}" ${v.via===k?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}<option value="etc" ${v.via==='etc'?'selected':''}>직접 입력</option></select><input class="in" id="fvio" value="${esc(v.viaN||'')}" placeholder="예약처 이름" style="margin-top:6px;${v.via==='etc'?'':'display:none'}"></div>
+    <div><label for="fpnr">예약번호</label><div class="pnrw"><input class="in" id="fpnr" value="${esc(v.pnr||'')}" placeholder="예: ABC123" autocapitalize="characters" autocomplete="off"><button type="button" class="btn gray sm" id="pnrc">${ic('copy')}</button></div></div></div>
+   <div class="row2"><div><label for="ftk">e티켓 번호 (선택)</label><input class="in" id="ftk" value="${esc(v.tkno||'')}" inputmode="numeric" placeholder="13자리"></div><div><label for="ffare">운임 종류 (선택)</label><input class="in" id="ffare" value="${esc(v.fare||'')}" placeholder="예: 특가, 일반석"></div></div>
+   <label for="furl">예약 조회 주소 (선택)</label><input class="in" id="furl" type="url" value="${esc(v.bkUrl||'')}" placeholder="예약 확인 메일의 「예약 조회」 링크 붙여넣기" autocapitalize="off">
+   <div class="hint" style="margin:4px 0 10px">비워 두면 예약한 곳의 홈페이지가 열립니다. 앱이 깔려 있으면 앱으로 열리는 곳이 많습니다.</div>
+   <label for="frf">환불·변경 조건</label><textarea class="in" id="frf" placeholder="항공권·예약확인서 사진을 읽으면 자동으로 채웁니다. 직접 적어도 됩니다">${esc(v.refund||'')}</textarea>
+   ${v.via||v.bkUrl?`<button type="button" class="btn gray sm" id="bkgo" style="width:100%;margin-top:8px">${ic('ext')}예약 조회·환불 규정 열기</button>`:''}
+  </div></div>
+  <div class="f"><span class="lb">🎫 탑승권·e티켓 <span style="font-weight:500;color:var(--mute)">공항에서 바로 열기</span></span><div class="thumbs" id="tixth"></div><div class="row2"><button type="button" class="btn gray" id="tixcam">${ic('cam')}찍기</button><button type="button" class="btn gray" id="tixalb">${ic('img')}앨범·캡처</button></div><div class="hint">모바일 탑승권 캡처나 e티켓을 넣어 두면 첫 화면의 「항공권 바로 보기」로 한 번에 열립니다.</div></div>
+  <div class="f"><label for="fm">메모</label><textarea class="in" id="fm" placeholder="좌석, 수하물 등">${esc(v.memo)}</textarea></div>${imgSec()}
   ${costSecHtml(t,ce,'항공권 비용','함께 탑승한 사람',false)}
   ${v.no?`<div class="links"><a href="https://www.flightradar24.com/data/flights/${encodeURIComponent(v.no.toLowerCase())}" target="_blank" rel="noopener">${ic('ext')}운항 정보 보기</a></div>`:''}
  </div><div class="sh-f">${it?'<button class="btn red" id="del">삭제</button>':''}<button class="btn" id="ok">저장</button></div>`,{cls:'tall'});
  bindSeg(w);
  const setAp=(k,a)=>{v[k]=a;$(k==='from'?'#fa':'#fb',w).innerHTML=apBtn(a,'')};
  bindImgs(w,v,'#fm');
+ v.tix=[...(v.tix||[])];const tixDraw=async()=>{const box=$('#tixth',w);const h=[];for(const k of v.tix){const b=await IDB.get(k).catch(()=>null);if(b)h.push(`<button type="button" class="th" data-tk="${k}"><img src="${URL.createObjectURL(b)}" alt="탑승권"></button>`)}box.innerHTML=h.join('')};tixDraw();
+ const tixAdd=cam=>{const inp=photoInput(cam);inp.addEventListener('change',async()=>{for(const f of [...inp.files]){try{const b=await shrink(f,2200),k='i'+uid();await IDB.put(k,b);v.tix.push(k)}catch(x){toast(x.message)}}tixDraw();toast('탑승권을 넣었습니다 · 저장을 눌러 확정하세요')},{once:true});inp.click()};
+ $('#tixcam',w).addEventListener('click',()=>tixAdd(true));$('#tixalb',w).addEventListener('click',()=>tixAdd(false));
+ $('#tixth',w).addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b)viewImg(b.dataset.tk,{del:()=>{v.tix=v.tix.filter(x=>x!==b.dataset.tk);tixDraw()}})});
+ $('#fvia',w).addEventListener('change',()=>{$('#fvio',w).style.display=$('#fvia',w).value==='etc'?'':'none'});
+ $('#pnrc',w).addEventListener('click',()=>{const x=$('#fpnr',w).value.trim();if(!x)return toast('예약번호가 비어 있습니다');navigator.clipboard.writeText(x).then(()=>toast(`${x} 복사했습니다`),()=>toast('복사하지 못했습니다'))});
+ $('#bkgo',w)&&$('#bkgo',w).addEventListener('click',()=>{const u=$('#furl',w).value.trim()||(VIAM[$('#fvia',w).value]||{}).u;if(!u)return toast('예약한 곳을 먼저 골라 주세요');const x=$('#fpnr',w).value.trim();const go=()=>window.open(u,'_blank');x?navigator.clipboard.writeText(x).then(()=>{toast('예약번호를 복사했습니다 · 조회 화면에 붙여넣으세요');go()},go):go()});
  bindCost(w,t,ce);let extra=[];
  bindScan(w,v,'ticket',J=>{const fl=(J.flights||[]).filter(f=>f&&(f.no||f.from));if(!fl.length)return toast('항공편 정보를 찾지 못했습니다');const f=fl[0];
   if(f.no)$('#fno',w).value=String(f.no).replace(/\s/g,'').toUpperCase();if(/^\d{4}-\d\d-\d\d$/.test(f.date||''))$('#fdt',w).value=f.date;if(f.dep)$('#fd',w).value=String(f.dep).slice(0,5);if(f.arr)$('#fr',w).value=String(f.arr).slice(0,5);if(f.airline)$('#fal',w).value=f.airline;
   const ap=c=>{c=String(c||'').toUpperCase().trim();return AP[c]?{iata:c,name:AP[c].name,lat:AP[c].lat,lng:AP[c].lng}:c?{iata:c,name:c,lat:null,lng:null}:null};if(f.from)setAp('from',ap(f.from));if(f.to)setAp('to',ap(f.to));
   $$('[data-seg="plus"] button',w).forEach(x=>x.classList.toggle('on',x.dataset.v===(f.arr_next_day?'1':'0')));
-  const mm=[f.booking&&`예약번호 ${f.booking}`,f.seat&&`좌석 ${f.seat}`].filter(Boolean).join(' · ');if(mm){const m=$('#fm',w);m.value=(m.value.trim()?m.value.trim()+'\n':'')+mm}
+  const pn=J.pnr||f.booking;if(pn&&!$('#fpnr',w).value.trim())$('#fpnr',w).value=String(pn).replace(/\s/g,'').toUpperCase();if(J.ticket_no&&!$('#ftk',w).value.trim())$('#ftk',w).value=String(J.ticket_no).replace(/\s/g,'');if(J.fare&&!$('#ffare',w).value.trim())$('#ffare',w).value=String(J.fare).slice(0,30);
+  if(J.refund&&!$('#frf',w).value.trim())$('#frf',w).value=String(J.refund).slice(0,600);if(J.manage_url&&/^https?:\/\//.test(J.manage_url)&&!$('#furl',w).value.trim())$('#furl',w).value=J.manage_url;
+  if(!$('#fvia',w).value){const g=viaGuess(J.via)||viaGuess(f.airline);if(g){$('#fvia',w).value=g}else if(J.via){$('#fvia',w).value='etc';$('#fvio',w).value=String(J.via).slice(0,30);$('#fvio',w).style.display=''}}
+  {const k=(v.imgs||[]).slice(-1)[0];if(k&&!v.tix.includes(k)){v.tix.push(k);v.imgs=v.imgs.filter(x=>x!==k);w.dispatchEvent(new Event('imgs'));tixDraw()}}
+  if(f.seat){const m=$('#fm',w);if(!m.value.includes(f.seat))m.value=(m.value.trim()?m.value.trim()+'\n':'')+`좌석 ${f.seat}`}
   if(J.price)setCost(w,J.price,J.currency);extra=fl.slice(1).map(x=>({...x,ap}));if(extra.length)toast(`${fl.length}편을 찾았습니다. 저장하면 나머지 ${extra.length}편도 자동으로 추가됩니다`)});
  $('#fa',w).addEventListener('click',()=>pickAirport('출발 공항',a=>setAp('from',a)));$('#fb',w).addEventListener('click',()=>pickAirport('도착 공항',a=>setAp('to',a)));
  let found=[];
@@ -1317,7 +1376,7 @@ function openFlight(id,day){const t=trip(),it=id?t.items.find(x=>x.id===id):null
   catch(e){$('#lres',w).innerHTML=`<div class="hint bad">조회에 실패했습니다(${esc(e.message)}). 키와 사용량을 확인하거나 직접 입력해 주세요.</div>`}});
  $('#lres',w).addEventListener('click',e=>{const b=e.target.closest('[data-fi]');if(!b)return;const f=found[+b.dataset.fi];setAp('from',f.from);setAp('to',f.to);$('#fd',w).value=f.dep;$('#fr',w).value=f.arr;$('#fal',w).value=f.airline;$('#fdu',w).value=f.dur||'';$$('[data-seg="plus"] button',w).forEach(x=>x.classList.toggle('on',x.dataset.v===String(f.plus)));$('#lres',w).innerHTML='<div class="hint ok">항공편 정보를 채웠습니다. 확인 후 저장해 주세요.</div>'});
  $('#ok',w).addEventListener('click',async()=>{const b=$('#ok',w);b.disabled=true;b.textContent='저장 중…';
-  v.no=$('#fno',w).value.replace(/\s/g,'').toUpperCase();v.date=$('#fdt',w).value||dayDate(t,0);v.dep=$('#fd',w).value;v.arr=$('#fr',w).value;v.plus=+segVal(w,'plus')||0;v.airline=$('#fal',w).value.trim();v.dur=num($('#fdu',w).value);v.memo=$('#fm',w).value.trim();
+  v.no=$('#fno',w).value.replace(/\s/g,'').toUpperCase();v.date=$('#fdt',w).value||dayDate(t,0);v.dep=$('#fd',w).value;v.arr=$('#fr',w).value;v.plus=+segVal(w,'plus')||0;v.airline=$('#fal',w).value.trim();v.dur=num($('#fdu',w).value);v.memo=$('#fm',w).value.trim();v.via=$('#fvia',w).value||(viaGuess(v.airline)&&!it?'':'');v.viaN=v.via==='etc'?$('#fvio',w).value.trim():'';v.pnr=$('#fpnr',w).value.replace(/\s/g,'').toUpperCase();v.tkno=$('#ftk',w).value.trim();v.fare=$('#ffare',w).value.trim();v.bkUrl=$('#furl',w).value.trim();v.refund=$('#frf',w).value.trim();['via','viaN','pnr','tkno','fare','bkUrl','refund'].forEach(k=>{if(!v[k])delete v[k]});
   if(v.from&&!has(v.from))v.from=await findAirport(v.from.iata);if(v.to&&!has(v.to))v.to=await findAirport(v.to.iata);
   const nd=Math.min(nDays(t)-1,Math.max(0,diffD(t.start,v.date)));if(nd!==v.day||!it){v.day=nd;v.order=nextOrder(t,nd)}
   if(!saveCost(w,t,v,{title:`항공권 ${v.no||''} ${apCity(v.from)||''}→${apCity(v.to)||''}`.replace(/\s+/g,' ').trim(),cat:'항공',date:today()<t.start?today():v.date,phase:'prep',link:'flightId'})){b.disabled=false;b.textContent='저장';return}
@@ -1679,7 +1738,7 @@ function renderInfo(el){const t=trip(),fl=t.items.filter(i=>i.type==='flight').s
  <section class="card2"><div class="sec-h"><b>여행 정보</b><button class="mini" data-a="edittrip">${ic('edit')}수정</button></div><div class="kvt"><span>여행 이름</span><b>${esc(t.title)}</b><span>지역</span><b>${t.region==='domestic'?'국내':esc((CTY[t.country]||CTY.ETC).name)}</b><span>일정</span><b>${t.start.replace(/-/g,'.')} – ${t.end.replace(/-/g,'.')} (${nightsTxt(t)})</b><span>기본 통화</span><b>${esc(t.cur)}${t.cur!=='KRW'?` · ${rateTxt(t.cur,rateOf(t.cur))}`:''}</b><span>기본 이동</span><b>${MODES[t.defMode]?MODES[t.defMode][0]:'자동차'}</b><span>지도</span><b>${ENG[wantEng(t)].label}</b></div></section>
  <section class="card2"><div class="sec-h"><b>동반자 ${t.members.length}명</b></div><div class="mem">${t.members.map(m=>`<button data-a="member" data-id="${m.id}" style="--mc:${m.c}"><i>${esc(m.name.slice(0,1))}</i>${esc(m.name)}</button>`).join('')}<button class="add" data-a="member">${ic('plus')}추가</button></div><div class="hint">이름을 누르면 수정하거나 삭제할 수 있습니다.</div></section>
  <section class="card2"><div class="sec-h"><b>숙소</b><button class="mini" data-a="addstay">${ic('plus')}추가</button></div>${t.stays.length?[...t.stays].sort((a,b)=>a.checkIn<b.checkIn?-1:1).map(s=>`<button class="irow" data-a="stay" data-id="${s.id}"><span class="av">${ic('bed')}</span><div><b>${esc(s.name)}</b><small>${md(s.checkIn)} – ${md(addD(s.checkIn,s.nights))} · ${s.nights}박</small></div><span class="chev">${ic('chev')}</span></button>`).join(''):'<div class="hint">등록된 숙소가 없습니다.</div>'}</section>
- <section class="card2"><div class="sec-h"><b>항공편</b></div>${fl.length?fl.map(f=>`<button class="irow" data-a="item" data-id="${f.id}"><span class="av">${ic('plane')}</span><div><b>${esc(f.no||'항공편')} · ${esc(apCity(f.from))} → ${esc(apCity(f.to))}</b><small>Day ${f.day+1} · ${esc(f.dep||'--:--')} 출발 · ${esc(f.arr||'--:--')}${f.plus?'(+1)':''} 도착</small></div><span class="chev">${ic('chev')}</span></button>`).join(''):'<div class="hint">일정 화면에서 「항공편」 버튼으로 추가할 수 있습니다.</div>'}</section>
+ <section class="card2"><div class="sec-h"><b>항공편</b></div>${fl.length?fl.map(f=>`<button class="irow" data-a="item" data-id="${f.id}"><span class="av">${ic('plane')}</span><div><b>${esc(f.no||'항공편')} · ${esc(apCity(f.from))} → ${esc(apCity(f.to))}</b><small>Day ${f.day+1} · ${esc(f.dep||'--:--')} 출발 · ${esc(f.arr||'--:--')}${f.plus?'(+1)':''} 도착${viaName(f)?' · '+esc(viaName(f)):''}${f.pnr?' · '+esc(f.pnr):''}</small></div>${tixOf(f).length||f.pnr?`<span class="tixb" role="button" data-a="tix" data-id="${f.id}">🎫</span>`:`<span class="chev">${ic('chev')}</span>`}</button>`).join(''):'<div class="hint">일정 화면에서 「항공편」 버튼으로 추가할 수 있습니다.</div>'}</section>
  <section class="card2"><div class="sec-h"><b>데이터</b></div><div class="dz"><button class="btn sm" data-a="qrsend">${ic('qr')}QR로 아이폰에 보내기</button><button class="btn gray sm" data-a="exporttrip">${ic('down')}이 여행 백업</button><button class="btn sm" style="background:var(--reds);color:var(--red)" data-a="deltrip">${ic('trash')}여행 삭제</button></div></section>
  </div>`}
 function openMember(id){const t=trip(),m=id?t.members.find(x=>x.id===id):null;
@@ -2007,7 +2066,7 @@ function saveCost(w,t,v,{title,cat,date,phase,link}){if(!$('#fca',w))return true
 const SCANP={receipt:cur=>`영수증·결제 화면·예약 내역 사진이다. 사진에서 확인되는 것만 읽어 아래 JSON 하나만 출력해라. 통화를 모르면 "${cur}". 날짜는 YYYY-MM-DD(모르면 빈칸).
 {"store":"상호·장소 이름","amount":총 결제 금액 숫자,"currency":"KRW|JPY|USD 등","date":"YYYY-MM-DD","time":"HH:MM 결제 시각(24시간, 모르면 빈칸)","category":"항공|숙박|교통|식비|관광|쇼핑|기타","pay":"카드|현금|이체|모름 (카드 승인·카드번호·카드사가 보이면 카드)","card":"카드사 이름(예: 신한카드, 모르면 빈칸)","items":["품목 금액"],"note":"예약번호 등"}`,
  ticket:cur=>`항공권·e티켓·예약 확인 화면 사진이다. 사진에서 확인되는 것만 읽어 아래 JSON 하나만 출력해라. 공항은 IATA 3글자, 시각은 현지 24시간 HH:MM. 왕복이면 flights에 순서대로 모두 넣는다. 통화를 모르면 "${cur}".
-{"flights":[{"no":"KE703","airline":"항공사","date":"YYYY-MM-DD","from":"ICN","to":"NRT","dep":"HH:MM","arr":"HH:MM","arr_next_day":false,"booking":"예약번호","seat":"좌석"}],"price":총 결제 금액 숫자 또는 null,"currency":""}`};
+{"flights":[{"no":"KE703","airline":"항공사","date":"YYYY-MM-DD","from":"ICN","to":"NRT","dep":"HH:MM","arr":"HH:MM","arr_next_day":false,"booking":"예약번호","seat":"좌석"}],"price":총 결제 금액 숫자 또는 null,"currency":"","via":"예약한 곳(항공사 또는 여행사·예약 사이트 이름)","pnr":"예약번호(PNR)","ticket_no":"e티켓 번호","fare":"운임 종류(특가·일반 등)","refund":"환불·변경·취소 수수료와 조건을 화면에 보이는 그대로 짧게 요약. 안 보이면 빈칸","manage_url":"예약 조회 주소가 보이면 그 주소"}`};
 function bindScan(w,v,kind,onData,thumbSel){const t=trip(),cur=t&&t.cur||'KRW';
  const run=async cam=>{const inp=photoInput(cam);inp.multiple=false;inp.addEventListener('change',async()=>{const f=inp.files[0];if(!f)return;const st=$('#fsc',w)||$('#sst',w);
    try{const b=await shrink(f),k='i'+uid();await IDB.put(k,b);v.imgs=[...(v.imgs||[]),k];w.dispatchEvent(new Event('imgs'));
@@ -2026,7 +2085,7 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const
  put(k,v){return this.run('readwrite',s=>s.put(v,k))},get(k){return this.run('readonly',s=>s.get(k))},del(k){return this.run('readwrite',s=>s.delete(k))},keys(){return this.run('readonly',s=>s.getAllKeys())}};
 const allImgIds=()=>{const o=new Set();DB.trips.forEach(t=>{(t.expenses||[]).forEach(e=>(e.imgs||[]).forEach(k=>o.add(k)));(t.photos||[]).forEach(p=>o.add(p.id));(t.chats||[]).forEach(c=>c.msgs.forEach(m=>{m.img&&o.add(m.img);(m.pl||[]).forEach(p=>p.menus.forEach(q=>q.img&&o.add(q.img)))}));(t.refs||[]).forEach(l=>(l.imgs||[]).forEach(k=>o.add(k)));[...t.items,...t.stays].forEach(i=>{(i.imgs||[]).forEach(k=>o.add(k));(i.links||[]).forEach(l=>(l.imgs||[]).forEach(k=>o.add(k)))})});return o};
 async function gcImgs(){try{const used=allImgIds(),ks=await IDB.keys();for(const k of ks)if(!used.has(k))await IDB.del(k)}catch(e){}}
-function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1600,sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('변환 실패')),'image/jpeg',.8)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('이미지를 열 수 없습니다'))};im.src=u})}
+function shrink(file,MX){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=MX||1600,sc=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('변환 실패')),'image/jpeg',.8)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('이미지를 열 수 없습니다'))};im.src=u})}
 const imgSec=()=>`<div class="f"><span class="lb">사진·캡처 <span style="font-weight:500;color:var(--mute)">예약확인서, 메뉴판, 안내문 등</span></span><div class="thumbs" id="thumbs"></div><button type="button" class="btn gray addph" id="imgbtn">${ic('plus')}사진 추가</button><input type="file" id="imgin" accept="image/*" multiple hidden></div>`;
 function bindImgs(w,v,memoSel){v.imgs=[...(v.imgs||[])];const box=$('#thumbs',w),urls=[];
  w.addEventListener('imgs',()=>draw());const draw=async()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls.length=0;if(!v.imgs.length){box.innerHTML='';return}const h=[];for(const k of v.imgs){let b=null;try{b=await IDB.get(k)}catch(e){}if(!b)continue;const u=URL.createObjectURL(b);urls.push(u);h.push(`<button type="button" class="th" data-k="${k}"><img src="${u}" alt="첨부 사진"></button>`)}box.innerHTML=h.join('')};draw();
@@ -2732,6 +2791,7 @@ const A={
    catch(x){save();renderTrip();return toast('영수증을 읽다가 멈췄습니다: '+aiErr(x,aiName()))}}
   save();renderTrip();toast(`영수증 ${L.length}건 확인 · 시각 ${nt}건${na?` · 금액 ${na}건`:''}${nl?` · 장소 연결 ${nl}건`:''} 입력 (틀린 곳은 장소를 눌러 고치세요)`)},
  paybulk:()=>openPayBulk(),
+ tix:b=>openTix(cur.tripId,b.dataset.id),tixq:b=>openTix(b.dataset.t,b.dataset.id),
  diary:b=>openDiary(b?+b.dataset.d:-1),
  visit:b=>{const t=trip(),it=t.items.find(x=>x.id===b.dataset.id);if(!it)return;const V=visitOf(t,it);if(V.on){it.visited=false;save();afterEdit(it.day);toast(V.ex.length?'방문 표시를 껐습니다 (연결된 영수증은 그대로)':'방문 표시를 껐습니다')}else{it.visited=true;if(!it.vtime&&dayDate(t,it.day)===today())it.vtime=nowHM();save();afterEdit(it.day);toast(`✓ 방문 표시${it.vtime?' '+it.vtime:''} · 시각은 장소 정보에서 고칠 수 있습니다`)}},
  mapfit:()=>{FOL.skip=Date.now()+600;drawMap(true);folMark(null)},
