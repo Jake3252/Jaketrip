@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>자산노트 v2.0</title>
+<title>자산노트 v2.1</title>
 <meta name="claude:search" content="차량, 임대건물, 가전과 집안 물건을 한곳에서 관리하는 휴대폰용 앱. 정비·수리 이력, 만기, 월세, 부품, 수리 방법과 설명서, 사진·동영상을 기록하고 앞으로 12개월 수입·지출을 예상한다. 청록색 상단과 하단 메뉴로 된 자산관리 장부, 집 관리 노트.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -100,7 +100,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:0}
 .txt{white-space:pre-wrap;line-height:1.7}.txt a,.lnk{color:var(--pri);font-weight:650;overflow-wrap:anywhere}a.row{text-decoration:none;color:inherit}
 .life{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:12px}.life i{display:block;height:100%;background:var(--pri)}.life i.o{background:var(--red)}
 .find{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin-top:16px;padding:0 16px;border-radius:14px;background:var(--card);color:var(--mute)}
-.wide{display:block;margin-top:12px}main>.btns .btn.g,main>.f select{background-color:var(--card)}
+.wide{display:block;margin-top:12px}main>.btns .btn.g,main>.f select,#cut .btn.g{background-color:var(--card)}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gal button{display:block;position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft)}
 .gal img,.phs img{width:100%;height:100%;object-fit:cover;display:block}.gal span{position:absolute;inset:auto 0 0;padding:18px 8px 6px;font-size:13px;font-weight:600;color:#fff;background:linear-gradient(transparent,#000a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .phs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.phs>*{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft)}.phs .v{display:block;width:100%;height:100%}
@@ -110,6 +110,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:0}
 #view{position:fixed;inset:0;background:#000;color:#fff;z-index:40;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #view header,#view footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px 8px 18px;min-height:60px}#view .sl{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
 #view .sl div{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;height:100%}#view .sl img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#cut{position:fixed;inset:0;background:var(--bg);z-index:45;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}#cut>div{max-width:560px;margin:auto}#cut h2{font-size:22px}#cut video{display:block;width:100%;height:42vh;object-fit:contain;background:#000;border-radius:16px;margin-top:14px}
+#cut input[type=range]{height:44px;padding:0;background:none;appearance:auto;-webkit-appearance:auto;accent-color:var(--pri)}#cut .bar{min-height:0;margin-top:12px;font-weight:650}#cut .life{background:var(--line)}
 #view small{display:block;opacity:.75;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -119,11 +121,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:0}
 <nav id="nav" aria-label="주 메뉴"></nav>
 <div id="modal"></div>
 <div id="view" role="dialog" aria-label="사진 보기" hidden></div>
+<div id="cut" role="dialog" aria-label="영상 줄이기" hidden></div>
 <div id="toast" role="status" hidden></div>
 <div id="lock" hidden></div>
 <script>
 {
-const VER='2.0',KEY='assetnote:data',SET='assetnote:set';
+const VER='2.1',KEY='assetnote:data',SET='assetnote:set';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',car:'<path d="M3 16v-4l2-1 2-5h10l2 5 2 1v4zM5 11h14M6 16v3M18 16v3M7 13.5h1M16 13.5h1"/>',bld:'<path d="M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"/>',list:'<path d="M5 6h14M5 12h14M5 18h9"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',won:'<path d="M4 6l4 12 4-12 4 12 4-12M3 11h18"/>',tool:'<path d="M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-2.500 2.500-3-3z"/>',tv:'<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/>',part:'<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.500 2.500M15.500 15.500L18 18M18 6l-2.500 2.500M8.500 15.500L6 18"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',out:'<path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/>',memo:'<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',cam:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.500"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -164,6 +167,30 @@ const rd=f=>new Promise((ok,no)=>{const q=new FileReader();q.onload=()=>ok(q.res
 const toBlob=d=>{const k=d.indexOf(','),b=atob(d.slice(k+1)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:d.slice(5,d.indexOf(';')).replace('quicktime','mp4')})};
 async function vthumb(f){const u=URL.createObjectURL(f),v=document.createElement('video'),c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=360;g.fillStyle='#263b40';g.fillRect(0,0,360,360);
  try{await new Promise((ok,no)=>{const t=setTimeout(no,6000);v.muted=true;v.playsInline=true;v.preload='auto';v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>{clearTimeout(t);ok()};v.onerror=()=>{clearTimeout(t);no()};v.src=u;v.load()});const k=360/Math.max(v.videoWidth,v.videoHeight);c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);g.drawImage(v,0,0,c.width,c.height)}catch(e){}finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(u)}return c.toDataURL('image/jpeg',.72)}
+/* 큰 영상: 고른 구간만 다시 녹화해 용량을 줄임 */
+const mmss=t=>`${Math.floor(t/60)}:${p2(Math.floor(t%60))}`;
+function cutter(f){return new Promise(done=>{const u=URL.createObjectURL(f),box=$('#cut');let run=false,stop=()=>{};box.hidden=false;
+ box.innerHTML=`<div><h2>영상 용량 줄이기</h2><p class="s">${(f.size/1048576).toFixed(0)}MB 영상입니다. 필요한 구간만 고른 뒤 줄여서 넣습니다.</p><video id="cv" playsinline preload="auto"></video><div id="cs"><div class="bar"><span>시작</span><span class="n" id="ct1">0:00</span></div><input id="c1" type="range" min="0" max="1" step="0.1" value="0" aria-label="시작 지점"><div class="bar"><span>끝</span><span class="n" id="ct2"></span></div><input id="c2" type="range" min="0" max="1" step="0.1" value="1" aria-label="끝 지점"></div><p class="s" id="cm" role="status">영상을 여는 중입니다.</p><div class="life" id="cp" hidden><i style="width:0"></i></div><div class="btns"><button class="btn g" id="cx">취소</button><button class="btn" id="cg" disabled>줄여서 넣기</button></div></div>`;
+ const v=$('#cv'),a=$('#c1'),b=$('#c2'),m=$('#cm'),go=$('#cg');v.src=u;v.muted=true;
+ const end=x=>{stop();v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(u);box.hidden=true;box.innerHTML='';done(x)};
+ const info=()=>{const n=b.value-a.value;$('#ct1').textContent=mmss(+a.value);$('#ct2').textContent=mmss(+b.value);m.textContent=`고른 길이 ${mmss(n)} · 줄이는 데 약 ${mmss(n)} 걸립니다.`};
+ v.onloadedmetadata=()=>{const d=isFinite(v.duration)?v.duration:0;if(!d){m.textContent='이 영상은 길이를 읽을 수 없습니다. 사진 앱에서 잘라 주세요.';return}a.max=b.max=d;b.value=d;info();v.currentTime=.1;go.disabled=false};
+ v.onerror=()=>{if(!box.hidden){m.textContent='이 영상은 열 수 없습니다. 사진 앱에서 먼저 잘라 저장한 뒤 다시 골라 주세요.';go.disabled=true}};
+ a.oninput=()=>{if(+a.value>b.value-1)a.value=Math.max(0,b.value-1);v.currentTime=+a.value;info()};b.oninput=()=>{if(+b.value<+a.value+1)b.value=+a.value+1;v.currentTime=+b.value;info()};
+ $('#cx').onclick=()=>end(null);
+ go.onclick=async()=>{if(run)return;const t0=+a.value,t1=+b.value,len=t1-t0,k=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(x=>self.MediaRecorder?.isTypeSupported?.(x)),cv=document.createElement('canvas');
+  if(!k||!cv.captureStream){m.textContent='이 휴대폰에서는 앱이 용량을 줄일 수 없습니다. 사진 앱에서 잘라 저장한 뒤 다시 골라 주세요.';return}
+  run=true;go.disabled=true;$('#cs').hidden=true;$('#cp').hidden=false;m.textContent='줄이는 중입니다. 화면을 켜 두세요.';let ac,wl,raf=0,rec,dead=false;
+  try{const bps=Math.max(4e5,Math.min(2.5e6,30*8388608/len-96e3)),mx=bps<9e5?640:bps<1.6e6?960:1280,q=Math.min(1,mx/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*q/2)*2;cv.height=Math.round(v.videoHeight*q/2)*2;const g=cv.getContext('2d'),st=cv.captureStream(30);
+   try{const AC=self.AudioContext||self.webkitAudioContext;ac=new AC();ac.resume();const dst=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dst);v.muted=false;await v.play();dst.stream.getAudioTracks().forEach(t=>st.addTrack(t))}catch(e){v.muted=true;await v.play()}
+   v.pause();await new Promise(ok=>{const t=setTimeout(ok,4000);v.onseeked=()=>{clearTimeout(t);ok()};v.currentTime=t0+.01});try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+   if(box.hidden)return;const ch=[];rec=new MediaRecorder(st,{mimeType:k,videoBitsPerSecond:bps,audioBitsPerSecond:96e3});rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+   stop=()=>{dead=true;cancelAnimationFrame(raf);try{rec.state!=='inactive'&&rec.stop()}catch(e){}ac?.close?.().catch?.(()=>{});wl?.release?.().catch?.(()=>{});document.removeEventListener('visibilitychange',vis)};
+   const vis=()=>{if(dead)return;if(document.hidden){v.pause();rec.state==='recording'&&rec.pause()}else{rec.state==='paused'&&rec.resume();v.play().catch(()=>{m.textContent='멈췄습니다. 취소한 뒤 다시 시도해 주세요.'})}};document.addEventListener('visibilitychange',vis);
+   const fin=new Promise(ok=>rec.onstop=ok);g.drawImage(v,0,0,cv.width,cv.height);rec.start(1000);await v.play();
+   await new Promise(ok=>{const tick=()=>{if(dead)return ok();g.drawImage(v,0,0,cv.width,cv.height);const c=Math.min(1,(v.currentTime-t0)/len);$('#cp i').style.width=c*100+'%';m.textContent=`줄이는 중 ${Math.round(c*100)}% · 화면을 켜 두세요.`;if(v.currentTime>=t1-.05||v.ended)return ok();raf=requestAnimationFrame(tick)};tick()});
+   if(dead)return;rec.stop();await fin;const ty=k.split(';')[0],out=new File(ch,f.name.replace(/\.\w+$/,'')+(ty.endsWith('mp4')?'.mp4':'.webm'),{type:ty});if(out.size<2000)throw 0;end(out)}
+  catch(e){if(box.hidden)return;stop();run=false;m.textContent='용량을 줄이지 못했습니다. 사진 앱에서 잘라 저장한 뒤 다시 골라 주세요.';$('#cp').hidden=true}}})}
 const isVF=f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v)$/i.test(f.name);
 const pdfT=n=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=360;g.fillStyle='#e0eef0';g.fillRect(0,0,360,360);g.fillStyle='#0b5563';g.font='bold 84px sans-serif';g.textAlign='center';g.fillText('PDF',180,170);return c.toDataURL('image/jpeg',.8)};
 const isPF=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
@@ -179,7 +206,7 @@ const pics=(own,ref,unit)=>{const r=[],ad=(x,a,t,d)=>(x.ph||[]).forEach(i=>r.pus
  return r.sort((a,b)=>b.d.localeCompare(a.d))};
 const row_=x=>`<span class="th">${x.ph?.length?`<img data-ph="${x.ph[0]}" alt="">`:ic(x.k||'tv')}</span>`;
 let GL=[];
-const gallery=(own,ref,unit)=>{GL=pics(own,ref,unit);const g=V.allp?GL:GL.slice(0,9);return sec('사진·영상'+(GL.length?` <span class="s" style="display:inline">${cnt(GL.map(x=>x.i))}</span>`:''),GL.length>9&&!V.allp?lk('모두 보기','allp'):unit?'':lk('추가','addn',own+'|'+ref))+(g.length?`<div class="gal">${g.map((x,n)=>`<button data-a="view" data-v="${n}" aria-label="${esc(x.t)} 사진 크게 보기"><img data-ph="${x.i}" alt="">${isV(x.i)?play:''}<span>${esc((x.d?x.d.slice(2).replace(/-/g,'.')+' ':'')+x.t)}</span></button>`).join('')}</div>`:empty('사진과 영상이 없습니다',own!=='bld'?'정비·수리 기록이나 메모에 사진이나 영상을 붙이면 여기에 모입니다.':'수리 기록이나 메모에 사진이나 영상을 붙이면 여기에 모입니다.'))};
+const gallery=(own,ref,unit)=>{GL=pics(own,ref,unit);const g=V.allp?GL:GL.slice(0,9);return sec('사진·영상'+(GL.length?` <span class="s" style="display:inline">${cnt(GL.map(x=>x.i))}</span>`:''),GL.length>9&&!V.allp?lk('모두 보기','allp'):unit?lk('추가','eunit',unit):lk('추가','addn',own+'|'+ref))+(g.length?`<div class="gal">${g.map((x,n)=>`<button data-a="view" data-v="${n}" aria-label="${esc(x.t)} 사진 크게 보기"><img data-ph="${x.i}" alt="">${isV(x.i)?play:''}<span>${esc((x.d?x.d.slice(2).replace(/-/g,'.')+' ':'')+x.t)}</span></button>`).join('')}</div>`:empty('사진과 영상이 없습니다',own!=='bld'?'정비·수리 기록이나 메모에 사진이나 영상을 붙이면 여기에 모입니다.':'수리 기록이나 메모에 사진이나 영상을 붙이면 여기에 모입니다.'))};
 let VL=[],vio,urls=[];
 function viewer(list,n){VL=list;const v=$('#view');v.hidden=false;v.innerHTML=`<header><span id="vc"></span><button class="ib" data-a="vx" aria-label="닫기">${ic('x')}</button></header><div class="sl" tabindex="0">${list.map((x,i)=>`<div data-n="${i}">${isV(x.i)?'<video controls playsinline preload="metadata"></video>':isP(x.i)?'<p style="text-align:center">문서 불러오는 중</p>':`<img alt="${esc(x.t)}">`}</div>`).join('')}</div><footer><button class="ib" data-a="vm" data-v="-1" aria-label="이전 사진">${ic('back')}</button><button class="lk" style="color:#8fdcea" data-a="vo">기록 열기</button><button class="ib" data-a="vm" data-v="1" aria-label="다음 사진">${ic('next')}</button></footer>`;
  const sl=v.querySelector('.sl');vio?.disconnect();vio=new IntersectionObserver(es=>es.forEach(async e=>{const i=+e.target.dataset.n,im=e.target.firstChild,vd=isV(list[i].i);if(vd&&e.intersectionRatio<=.6)im.pause();if(!e.isIntersecting)return;if(!im.dataset.l){im.dataset.l=1;try{const d=await fullP(list[i].i);if($('#view').hidden)return;if(!d)throw 0;if(isP(list[i].i)){const bl=toBlob(d),u=URL.createObjectURL(bl);urls.push(u);const fl=new File([bl],(x=>x.replace(/[^\w가-힣 ]/g,'')||'설명서')(list[i].t)+'.pdf',{type:'application/pdf'});A.pdfs=async()=>{try{if(navigator.canShare?.({files:[fl]}))await navigator.share({files:[fl]});else toast('이 화면에서는 공유할 수 없습니다.')}catch(e){}};im.innerHTML=`<b>PDF 문서</b> ${(bl.size/1048576).toFixed(1)}MB<span class="btns" style="width:280px"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${u}">문서 열기</a><button class="btn g" data-a="pdfs">파일로 공유</button></span>`;return}if(vd){const u=URL.createObjectURL(toBlob(d));urls.push(u);im.src=u}else im.src=d}catch(_){e.target.textContent='파일을 찾을 수 없습니다'}}if(e.intersectionRatio>.6){sl.dataset.at=i;const x=list[i];$('#vc').innerHTML=`<b>${esc(x.t)}</b><small>${i+1} / ${list.length}${x.d?' · '+fd(x.d):''}</small>`;v.querySelector('[data-a=vo]').style.visibility=x.a?'':'hidden'}}),{root:sl,threshold:[0,.61]});
@@ -457,7 +484,7 @@ document.addEventListener('submit',e=>{e.preventDefault();submit()});
 document.addEventListener('keydown',e=>{if(!$('#view').hidden){if(e.key==='Escape')vclose();if(/^Arrow(Left|Right)$/.test(e.key))A.vm(e.key==='ArrowLeft'?-1:1);return}if(e.key==='Escape'&&M)tryClose();if(!$('#lock').hidden&&/^\d$/.test(e.key))key(e.key)});
 document.addEventListener('input',e=>{const t=e.target;if(M?.k&&t.id!=='php')M.dirty=true;if(t.id==='q')search(t.value);if('int'in t.dataset&&t.name!=='year'){const d=t.value.replace(/\D/g,'');t.value=d?(+d).toLocaleString():''}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='gc'){V.gc=t.value;draw()}if(t.id==='s-from'&&/^\d{4}-\d\d$/.test(t.value)){S.from=t.value;saveS();draw()}if(t.id==='impf'&&t.files[0]){impT=await t.files[0].text();$('#imp').value=`파일을 불러왔습니다: ${t.files[0].name}`}if(t.id==='imp'&&t.value!==''&&!t.value.startsWith('파일을 불러왔습니다'))impT='';
- if(t.id==='php'&&t.files.length&&M){const m=M,fs=[...t.files];m.busy=true;m.dirty=true;rephs();let bad=0,big=0;for(const f of fs){try{if(isPF(f)){m.v.ph.push(await addPdf(f));continue}if(isVF(f)){m.v.ph.push(await addVideo(f));continue}const[d,h]=await shrink(f),id=uid();await putP(id,d,h);m.v.ph.push(id)}catch(e){e?.message==='big'?big++:bad++}}m.busy=false;if(M===m)rephs();if(big)toast(`영상과 문서는 한 개에 ${MAXV}MB까지 넣을 수 있습니다.`);else if(bad)toast(`${bad}개를 저장하지 못했습니다. 저장 공간을 확인해 주세요.`);return}if(M?.k&&['cat','_o','status'].includes(t.name)){read();if(t.name==='_o')M.v.unit='';defs();const y=$('.body').scrollTop;form();M.dirty=true;$('.body').scrollTop=y}});
+ if(t.id==='php'&&t.files.length&&M){const m=M,fs=[...t.files];m.busy=true;m.dirty=true;rephs();let bad=0,big=0;for(const f of fs){try{if(isPF(f)){m.v.ph.push(await addPdf(f));continue}if(isVF(f)){let x=f;if(f.size>MAXV*1048576){x=await cutter(f);if(!x)continue;toast('줄인 영상을 저장하는 중입니다.')}m.v.ph.push(await addVideo(x));if(x!==f)toast(`${(f.size/1048576).toFixed(0)}MB를 ${(x.size/1048576).toFixed(1)}MB로 줄여 넣었습니다.`);continue}const[d,h]=await shrink(f),id=uid();await putP(id,d,h);m.v.ph.push(id)}catch(e){e?.message==='big'?big++:bad++}}m.busy=false;if(M===m)rephs();if(big)toast(`문서는 한 개에 ${MAXV}MB까지 넣을 수 있습니다.`);else if(bad)toast(`${bad}개를 저장하지 못했습니다. 저장 공간을 확인해 주세요.`);return}if(M?.k&&['cat','_o','status'].includes(t.name)){read();if(t.name==='_o')M.v.unit='';defs();const y=$('.body').scrollTop;form();M.dirty=true;$('.body').scrollTop=y}});
 draw();gcP();if(S.pin)lock('open');
 const hot=self.claude?.hot;hot?.snapshot?.(()=>{read();return{V,m:M?.k?{k:M.k,id:M.id,v:M.v,fix:M.fix,due:M.due,sub:M.sub}:null}});hot?.ready?.(d=>{if(d?.V){V=d.V;draw();if(d.m){M={...d.m,dirty:true};form()}}});
 if(!framed&&location.protocol==='https:'){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.()}
